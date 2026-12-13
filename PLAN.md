@@ -65,8 +65,8 @@ Design constraints:
     the patient, caregiver, doctor and operator screens. The browser calls `/api/*` on this same host and Vercel
     forwards it to the API (`web/next.config.ts`), so there is no CORS; live updates (WebSockets) connect straight
     to the API host (`NEXT_PUBLIC_WS_ORIGIN`).
-  - **`voicemitra-api.apoorvm.com` -- the API (FastAPI) only.** EC2 + Cloudflare tunnel, see "Cloud deploy" below.
-    **Not created yet.**
+  - **`voicemitra-api.apoorvm.com` -- the API (FastAPI) only.** Oracle Cloud ARM server behind Caddy, shared with the
+    user's other projects (decided 2026-12-13); see "Move to Oracle Cloud" below.
   - **The phone apps (Android, iPhone) talk only to the API host.** They never load or call the website, and the
     website never gives the phones an address (pairing shows only a code). The home tunnel
     `test-voicemitra.apoorvm.com` (web + API on the PC) stays for development.
@@ -132,7 +132,7 @@ voicemitra/
   tests/                         # pytest: insights.py, views.py, the dose step, care modes
   package.json, scripts/dev.mjs  # `npm run dev|demo` runs API + web app + tunnel in one terminal; `-- --hot` for hot reload (see README)
   Dockerfile, requirements.lock  # the API image (pinned dependencies) for the cloud server
-  deploy/                        # README.md (setup steps), docker-compose.yml (API + Cloudflare tunnel), server scripts
+  deploy/                        # README.md (setup steps), docker-compose.yml (API), edge/ (Caddy, shared by all projects), server scripts
   .github/workflows/backend.yml  # CI/CD: tests -> image on ghcr.io -> deploy to the server over SSH
 
   eval/                          # not yet built (Chunk 5)
@@ -742,7 +742,31 @@ a classifier -> LLM-judge cascade, shadow mode, `guard.check()`, and an `eval` c
 - **Barge-in depth** -- check the agent knows where it was cut off.
 - **Hosting** -- now being done, see "Cloud deploy + CI/CD" below.
 
-### Cloud deploy + CI/CD (2026-11-05) — **LIVE since 2026-11-07: https://voicemitra-api.apoorvm.com**
+### Move to Oracle Cloud, behind Caddy (2026-12-13) — **IN PROGRESS: repo ready, server not set up yet; the API is DOWN until then**
+- **Why:** the user closed the AWS account (the EC2 instance is deleted; `voicemitra-api.apoorvm.com` answers Cloudflare
+  error 1033). A Render move was tried and rolled back. New home: a free Oracle Cloud **ARM** server that will also run
+  the user's **QueryNest** and **Blind Code** (later; only VoiceMitra now).
+- **Decisions:** **Caddy** instead of the Cloudflare tunnel (and instead of Nginx): own certificates, WebSockets, HTTP/3. It
+  is a separate compose project in `/opt/edge`, started by hand, that reaches each project over the Docker network `edge`,
+  so one project's deploy can't break another. DNS record on grey cloud. Login user `ubuntu`; a folder and a deploy key
+  per project. No memory limits (user: "will see if anything starves"). The API's address is unchanged, so Vercel and the
+  phone apps need nothing. **The user runs all the server steps themselves** (wants to learn), following `deploy/README.md`.
+- **Changed:** the image is built natively for `linux/arm64` (it was x86 only, which doesn't start on this server; the
+  `IMAGE_PLATFORMS` variable is gone); `deploy/edge/` (new); `docker-compose.yml` without the tunnel; `bootstrap-server.sh`
+  creates `/opt/edge` and the network; `remote-deploy.sh` now removes old VoiceMitra images (they piled up, being tagged)
+  and leaves other projects' images alone; `deploy/README.md` rewritten. The Firebase key is now `chmod 644` inside the
+  700 `secrets/` folder: the old guide's 600 made it unreadable for the container's own user.
+- **Verified (locally):** actionlint, shellcheck, `caddy validate` and both compose files clean. The ARM image builds and runs
+  (emulated, throwaway MongoDB): `/health/ready` ok, `/api/patients` 401, `/docs` 404, the LiveKit and Silero libraries
+  load. Caddy with the real site file in front of a stand-in API: HTTPS, HTTP redirect, WebSocket, and a reload that keeps
+  the socket open. The app user can't read a 600 key file, can read a 644 one. Not verified: anything on the real server,
+  the real certificate, the deploy job, the image cleanup against real images.
+- **Next:** `deploy/README.md` steps 2-8 (user), then check: sign-in, live updates, a real voice call, a server reboot, a
+  second deploy. Afterwards delete the `voicemitra-cloud` tunnel in Cloudflare.
+- **Watch:** Oracle's free ARM allowance is 2 OCPUs + 12 GB (halved in June 2026, per InfoQ), and Oracle may reclaim a
+  free instance that stays idle for 7 days.
+
+### Cloud deploy + CI/CD (2026-11-05) — **was live on AWS from 2026-11-07; server deleted, replaced by the section above**
 - **Went live (2026-11-07, by the user):** EC2 (Mumbai, Ubuntu 24.04, Elastic IP) set up with `bootstrap-server.sh`;
   Cloudflare tunnel `voicemitra-cloud` with route `voicemitra-api.apoorvm.com` -> `http://api:8000` (Cloudflare's new
   dashboard: Networking -> Tunnels, the wizard's Continue stays disabled until a connector connects, so the route was

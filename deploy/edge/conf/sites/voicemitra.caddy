@@ -1,0 +1,7 @@
+# VoiceMitra API. HTTPS, the redirect from HTTP, WebSockets and the X-Forwarded-* headers are Caddy defaults.
+voicemitra-api.apoorvm.com {
+	reverse_proxy voicemitra-api:8000 {
+		# Reloading Caddy (for another project, say) keeps open WebSockets for a while instead of cutting them.
+		stream_close_delay 5m
+	}
+}

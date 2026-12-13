@@ -6,7 +6,7 @@ import type { NextConfig } from "next";
 // backend's port directly (see src/lib/ws.ts).
 const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 
-// On Vercel (deploy/README.md step 6) the backend is a separate server, and both of these must point at
+// On Vercel (deploy/README.md step 9) the backend is a separate server, and both of these must point at
 // it. Without them the build would succeed and every API call / live update would silently go nowhere.
 if (process.env.VERCEL) {
   for (const name of ["BACKEND_URL", "NEXT_PUBLIC_WS_ORIGIN"]) {

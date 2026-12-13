@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Ubuntu 24.04 server (an AWS EC2 instance) for VoiceMitra. Run it once after
-# logging in over SSH (deploy/README.md step 3):
+# One-time setup of a fresh Ubuntu server (Oracle Cloud, ARM) that hosts several projects. Run it once after
+# logging in over SSH (deploy/README.md step 2):
 #
-#   curl -fsSL https://raw.githubusercontent.com/Apoorv012/VoiceMitra/main/deploy/bootstrap-server.sh | sudo bash
+#   sudo bash bootstrap-server.sh
 #
-# Installs Docker, adds swap (small instances run out of memory while pulling the image), and creates
-# /opt/voicemitra owned by the login user. Safe to run again.
+# Installs Docker, adds swap, turns on security updates, and creates:
+#   - /opt/edge        Caddy, the one front door for every project (deploy/edge/)
+#   - /opt/voicemitra  this project
+#   - "edge"           the Docker network on which Caddy reaches each project
+# Safe to run again. It doesn't touch the firewall (iptables).
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then echo "run with sudo" >&2; exit 1; fi
@@ -28,7 +31,7 @@ systemctl enable --now docker
 usermod -aG docker "$LOGIN_USER"   # lets the deploy job run docker without sudo
 
 echo "== Swap (2 GB)"
-if ! swapon --show | grep -q /swapfile; then
+if ! grep -q /swapfile <<<"$(swapon --show)"; then
   fallocate -l 2G /swapfile
   chmod 600 /swapfile
   mkswap /swapfile
@@ -40,7 +43,11 @@ echo "== Time zone and clock"
 # The app uses APP_TIMEZONE for dose times; the server clock just has to be right (timers depend on it).
 timedatectl set-ntp true || true
 
-echo "== /opt/voicemitra"
+echo "== Docker network 'edge'"
+docker network inspect edge >/dev/null 2>&1 || docker network create edge >/dev/null
+
+echo "== /opt/edge and /opt/voicemitra"
+install -d -o "$LOGIN_USER" -g "$LOGIN_USER" -m 0755 /opt/edge
 install -d -o "$LOGIN_USER" -g "$LOGIN_USER" -m 0750 /opt/voicemitra
 install -d -o "$LOGIN_USER" -g "$LOGIN_USER" -m 0700 /opt/voicemitra/secrets
 
@@ -49,7 +56,4 @@ apt-get install -y unattended-upgrades >/dev/null
 dpkg-reconfigure -f noninteractive unattended-upgrades || true
 
 echo
-echo "Done. Log out and back in (so '$LOGIN_USER' is in the docker group), then:"
-echo "  1. put the filled-in .env in /opt/voicemitra/.env           (from deploy/server.env.example)"
-echo "  2. put the Firebase key in /opt/voicemitra/secrets/firebase.json"
-echo "  3. run the 'Backend' workflow in GitHub Actions (or push to main) to deploy."
+echo "Done. Log out and back in (so '$LOGIN_USER' is in the docker group), then go on with deploy/README.md step 3."

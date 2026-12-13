@@ -1,8 +1,8 @@
 # Backend CI/CD (deploy/README.md explains the setup).
 #   pull request -> test
 #   push to main -> test -> build the image (ghcr.io) -> deploy to the server
-# The deploy job is skipped until the repository variable DEPLOY_HOST is set, so this works before the
-# AWS server exists. Run it by hand from the Actions tab ("Run workflow") to redeploy without a commit.
+# The deploy job is skipped until the repository variable DEPLOY_HOST is set, so this works before a
+# server exists. Run it by hand from the Actions tab ("Run workflow") to redeploy without a commit.
 
 name: Backend
 
@@ -81,14 +81,13 @@ jobs:
   build:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    # An ARM runner, because the server (Oracle Ampere) is ARM: building there is native, not emulated.
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-qemu-action@v3
-        if: contains(vars.IMAGE_PLATFORMS, 'arm64')
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -99,8 +98,8 @@ jobs:
         with:
           context: .
           push: true
-          # linux/amd64 for t3/c7i/m7i instances; set the variable IMAGE_PLATFORMS=linux/arm64 for Graviton (t4g).
-          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
+          # ARM only: this image doesn't run on an x86 server. For one, change this and runs-on above.
+          platforms: linux/arm64
           build-args: GIT_SHA=${{ github.sha }}
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}

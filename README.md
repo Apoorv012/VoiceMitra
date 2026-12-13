@@ -96,7 +96,7 @@ GitHub Actions runs the backend tests on every pull request and push to `main` (
 
 ## Deploying
 
-Backend on an AWS server (Docker + Cloudflare tunnel), database on MongoDB Atlas, web app on Vercel, deployed
+Backend on an Oracle Cloud ARM server (Docker, behind Caddy), database on MongoDB Atlas, web app on Vercel, deployed
 by GitHub Actions on push to `main`. Step-by-step setup: [`deploy/README.md`](deploy/README.md).
 
 ## Chat-only agent (no audio, no web app)

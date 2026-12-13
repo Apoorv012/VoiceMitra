@@ -1,0 +1,33 @@
+# Caddy: the server's one front door, shared by every project on it. Lives in /opt/edge on the server.
+# It owns ports 80/443, gets and renews the HTTPS certificates, and passes each hostname to that project's
+# container over the `edge` network. One file per site in conf/sites/.
+#
+# Copied and started by hand (deploy/README.md step 8), never by a project's CI, so deploying one project
+# can't break the others.
+
+name: edge
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3 (QUIC)
+    volumes:
+      - ./conf:/etc/caddy:ro
+      - caddy_data:/data  # the certificates: don't delete this volume
+      - caddy_config:/config
+    networks: [edge]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+    external: true  # created once by bootstrap-server.sh

@@ -4,22 +4,25 @@ How the pieces fit once deployed:
 
 ```mermaid
 flowchart LR
-  subgraph ec2["AWS EC2, Mumbai: docker compose"]
-    tunnel["tunnel<br/>cloudflared"] --> app["api<br/>this repo's image"]
+  subgraph oracle["Oracle Cloud ARM server: Docker"]
+    caddy["Caddy, /opt/edge<br/>HTTPS, ports 80 + 443"] --> app["api, /opt/voicemitra<br/>this repo's image"]
+    caddy -.-> other["other projects<br/>/opt/..."]
   end
   browser["Browsers"] --> web["voicemitra.apoorvm.com<br/>Vercel, web/<br/>homepage + all screens"]
-  web -- "/api/* forwarded" --> api["voicemitra-api.apoorvm.com<br/>HTTPS by Cloudflare"]
-  browser -. "WebSockets, direct" .-> api
-  phones["Phone apps<br/>Android, iPhone"] --> api
-  api --> tunnel
+  web -- "/api/* forwarded" --> caddy
+  browser -. "WebSockets, direct" .-> caddy
+  phones["Phone apps<br/>Android, iPhone"] --> caddy
   app --> atlas[("MongoDB Atlas<br/>Mumbai")]
   app --> ext["LiveKit Cloud, Sarvam,<br/>Gemini, Firebase"]
 ```
 
-- **Backend:** one Docker container on one small server. One instance on purpose: live calls and the
-  dose/reminder timers are kept in memory (see `PLAN.md`).
-- **No open web ports.** The Cloudflare tunnel connects *out* from the server, so the server only needs
-  SSH open, and Cloudflare provides the HTTPS certificate.
+- **Backend:** one Docker container. One instance on purpose: live calls and the dose/reminder timers are kept in
+  memory (see `PLAN.md`). Never run a second server against the same database: both would send the reminders.
+- **Caddy is the server's one front door**, shared by every project on it (`deploy/edge/`). It gets and renews the HTTPS
+  certificates itself, and reaches each project by name over a Docker network called `edge`. It is a separate compose
+  project, started by hand, so deploying one project never restarts or breaks another.
+- **Open ports:** 22 (SSH), 80 and 443 TCP, and 443 UDP (HTTP/3). Call audio goes through LiveKit Cloud, not this server.
+- **The server is ARM**, so the image is built for ARM (`linux/arm64`) and doesn't run on an x86 server.
 - **CI/CD:** `.github/workflows/backend.yml`. Pull request: tests. Push to `main` (backend files): tests →
   image on `ghcr.io/apoorv012/voicemitra-api` → deploy over SSH → wait for `/health/ready` → roll back to
   the previous image if it doesn't come up. The deploy job is skipped until `DEPLOY_HOST` is set.
@@ -30,10 +33,25 @@ Two hostnames (decided):
 | Host | What | Who uses it |
 |---|---|---|
 | `voicemitra.apoorvm.com` | The website on Vercel: homepage, log in, and every screen (patient, caregiver, doctor, operator) | Browsers |
-| `voicemitra-api.apoorvm.com` | The API only (FastAPI). **Not created yet** (steps 2-5) | The website, and the phone apps |
+| `voicemitra-api.apoorvm.com` | The API only (FastAPI), through Caddy | The website, and the phone apps |
 
-The phone apps only ever talk to the API host, never to the website. Both hosts stay **one level under
-`apoorvm.com`** (not `api.voicemitra.apoorvm.com`): Cloudflare's free certificate only covers one level.
+The phone apps only ever talk to the API host, never to the website.
+
+Commands marked *PC* run in the repo folder, in PowerShell or Git Bash, except step 6, which needs **Git Bash** (it uses
+`<`). Set these once per window. PowerShell:
+
+```powershell
+$KEY = "C:\path\to\your-oracle-key"; $SERVER = "ubuntu@<server ip>"
+```
+
+Git Bash:
+
+```bash
+KEY=/c/path/to/your-oracle-key; SERVER=ubuntu@<server ip>
+```
+
+Type `"${SERVER}:"` exactly, with the braces and the colon. Without the colon, `scp` makes a local file called
+`ubuntu@<server ip>` instead of copying to the server.
 
 ---
 
@@ -42,7 +60,7 @@ The phone apps only ever talk to the API host, never to the website. Both hosts 
 1. <https://cloud.mongodb.com> → create a project `VoiceMitra` → **Create cluster** → **M0 (free)**,
    provider **AWS**, region **Mumbai (ap-south-1)**.
 2. **Database Access** → add user `voicemitra`, a generated password, role *Read and write to any database*.
-3. **Network Access** → add the server's Elastic IP (step 3) when you have it. Don't use `0.0.0.0/0`.
+3. **Network Access** → the server's IP goes here (step 4). Don't use `0.0.0.0/0`.
 4. **Connect → Drivers** → copy the `mongodb+srv://...` string. It goes in the server's `.env` as `MONGODB_URI`.
 
 Moving today's data over is optional: you can start fresh and seed instead. To copy it (needs
@@ -55,96 +73,151 @@ mongodump --db voicemitra --out dump
 mongorestore --uri "<the mongodb+srv string>" --nsInclude "voicemitra.*" dump
 ```
 
-## 2. Cloudflare tunnel (you, any time)
+## 2. The server (Oracle Cloud)
 
-1. Cloudflare dashboard → **Networking → Tunnels → Create a tunnel** (older dashboards: Zero Trust →
-   Networks → Tunnels) → name it `voicemitra-cloud`. Under *Setup Environment* pick **Docker** and copy the
-   **token** from the command shown (the long string after `--token`). Don't run the command: the server
-   runs cloudflared from `docker-compose.yml`.
-2. **Public hostname**: `voicemitra-api` . `apoorvm.com`, service **HTTP** → `api:8000`. The new dashboard
-   keeps **Continue** disabled until a connector connects; skip it: open the tunnel from **Networking → Tunnels**
-   → **Routes → Add route** (published application), and enter Service URL `http://api:8000`, no path.
+An **Ubuntu** instance on the ARM shape (`VM.Standard.A1.Flex`), in an Indian region if possible: the database is in
+Mumbai, and distance adds delay to every turn of a call. Two things to know about Oracle's
+[free tier](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) (checked 2026-12-13):
 
-The existing `test-voicemitra` tunnel to your PC stays as it is, for development.
+- It covers **2 OCPUs and 12 GB** of ARM in total. A bigger instance on a free account may be shut down.
+- Oracle may take back a free instance that stays under 20% CPU, network *and* memory for 7 days. VoiceMitra alone is that
+  idle. Upgrading to Pay As You Go (with a budget alert) is the usual way around it, though Oracle doesn't promise it.
 
-## 3. AWS server (your friend's account)
+In the instance's network security list, allow TCP 22, 80 and 443 and UDP 443 from anywhere.
 
-Ask your friend to create an **IAM user** for you with EC2 access, rather than sharing the root login,
-and to set a **budget alert** (Billing → Budgets, e.g. $1) so nothing costs money by surprise.
-
-1. EC2 → region **Asia Pacific (Mumbai) ap-south-1** → **Launch instance**:
-   - **Ubuntu Server 24.04 LTS**, 64-bit (x86).
-   - Type: whatever the wizard marks **Free tier eligible**. `t3.small` (2 GB) is comfortable;
-     `t3.micro` (1 GB) works with the swap the setup script adds. If you choose an ARM type (`t4g`), set
-     `IMAGE_PLATFORMS=linux/arm64` in step 5.
-   - Key pair: create one (`voicemitra-admin`) and keep the `.pem` safe. That's your own login.
-   - Network: a new security group with **SSH (22) only**, from anywhere (GitHub's runners have changing
-     IPs; logins are key-only). No HTTP/HTTPS rules needed.
-   - Storage: 20 GB gp3.
-2. **Elastic IPs → Allocate → Associate** with the instance, so the address never changes (Atlas and
-   GitHub both use it).
-3. Log in and run the setup script once:
+*PC:* copy the setup script over and log in.
 
 ```bash
-ssh -i voicemitra-admin.pem ubuntu@<elastic ip>
+scp -i "$KEY" deploy/bootstrap-server.sh "${SERVER}:"
 ```
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Apoorv012/VoiceMitra/main/deploy/bootstrap-server.sh | sudo bash
+ssh -i "$KEY" "$SERVER"
 ```
 
-4. Give GitHub its own key (so the admin key never leaves your machine). On your PC:
+*Server:* look around (expect `aarch64`), then run it. It installs Docker, adds swap and security updates, and creates
+`/opt/edge`, `/opt/voicemitra` and the `edge` network.
 
 ```bash
-ssh-keygen -t ed25519 -f voicemitra-deploy -N "" -C "github-actions deploy"
-```
-
-   and add `voicemitra-deploy.pub` to the server's `~/.ssh/authorized_keys` (one line, appended).
-
-## 4. Secrets on the server
-
-From your PC (Git Bash), after filling in a copy of `deploy/server.env.example` (Atlas string from step 1,
-tunnel token from step 2, the other keys from your local `.env`):
-
-```bash
-scp -i voicemitra-admin.pem server.env ubuntu@<elastic ip>:/opt/voicemitra/.env
+uname -m; nproc; free -h; df -h /
 ```
 ```bash
-scp -i voicemitra-admin.pem C:/Users/apoor/keys/voicemitra/<firebase key>.json ubuntu@<elastic ip>:/opt/voicemitra/secrets/firebase.json
+sudo bash bootstrap-server.sh
+```
+
+Log out (`exit`) and back in, so that your user may use Docker, then check:
+
+```bash
+docker run --rm hello-world
+```
+
+## 3. Test the firewall
+
+*Server:* start a throwaway Caddy, then open `http://<server ip>` in a browser. You should see its welcome page.
+
+```bash
+docker run --rm -d --name porttest -p 80:80 caddy:2
 ```
 ```bash
-ssh -i voicemitra-admin.pem ubuntu@<elastic ip> "chmod 600 /opt/voicemitra/.env /opt/voicemitra/secrets/firebase.json"
+docker stop porttest
 ```
 
-Delete the local `server.env` copy afterwards. The repo is public, so never commit it.
+There are two firewalls: Oracle's security list (above) and `iptables` on the server, where Oracle's Ubuntu image blocks
+everything but SSH. Docker adds its own rules for the ports it publishes, so the second one normally isn't in the way.
+Never flush `iptables` (`iptables -F`): it can lock you out.
 
-## 5. GitHub settings
+## 4. Let the server into Atlas
+
+Atlas → **Network Access** → add the server's IP, and delete the IP of any old server: cloud providers hand old addresses
+to other people.
+
+## 5. Secrets on the server
+
+*PC:* copy `deploy/server.env.example` to `server.env` **outside the repo** (the repo is public), fill it in (the Atlas
+string from step 1, the other keys from your local `.env`), and send it with the Firebase key:
+
+```bash
+scp -i "$KEY" C:/path/to/server.env "${SERVER}:/opt/voicemitra/.env"
+```
+```bash
+scp -i "$KEY" "C:/Users/apoor/keys/voicemitra/<firebase key>.json" "${SERVER}:/opt/voicemitra/secrets/firebase.json"
+```
+```bash
+ssh -i "$KEY" "$SERVER" "chmod 600 /opt/voicemitra/.env && chmod 644 /opt/voicemitra/secrets/firebase.json"
+```
+
+The Firebase key is 644, not 600, because the app runs as its own user inside the container and couldn't read it
+otherwise (phones would then silently not ring). It stays private on the server: only `ubuntu` can enter `secrets/`.
+
+Delete the local `server.env` afterwards.
+
+## 6. GitHub: deploy key, settings, first deploy
+
+GitHub gets its own SSH key, so yours never leaves your PC. *PC, in Git Bash:*
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/voicemitra-deploy -N "" -C "github-actions deploy"
+```
+```bash
+ssh -i "$KEY" "$SERVER" "cat >> ~/.ssh/authorized_keys" < ~/.ssh/voicemitra-deploy.pub
+```
 
 Set these as **repository** variables and secrets (Settings → Secrets and variables → Actions), not
 environment ones: the deploy job checks `DEPLOY_HOST` before it starts.
 
 ```bash
-gh variable set DEPLOY_HOST --body "<elastic ip>"
+gh secret set DEPLOY_SSH_KEY < ~/.ssh/voicemitra-deploy
+```
+```bash
+gh variable set DEPLOY_HOST --body "<server ip>"
 ```
 ```bash
 gh variable set DEPLOY_USER --body "ubuntu"
 ```
 ```bash
-gh secret set DEPLOY_SSH_KEY < voicemitra-deploy
-```
-```bash
-ssh-keyscan <elastic ip> 2>/dev/null | gh variable set DEPLOY_KNOWN_HOSTS
+ssh-keyscan <server ip> 2>/dev/null | gh variable set DEPLOY_KNOWN_HOSTS
 ```
 
 The last one pins the server's identity so a deploy can't be redirected to another machine. Run it once,
-right after creating the server. Only for an ARM server: `gh variable set IMAGE_PLATFORMS --body "linux/arm64"`.
+right after creating the server.
 
-Then **Actions → Backend → Run workflow** (or push a backend change to `main`). Check it:
+Then push a backend change to `main` (or **Actions → Backend → Run workflow**). When it's green, check on the server:
+
+```bash
+curl http://127.0.0.1:8000/health/ready
+```
+
+It should say `{"status":"ok","version":"<commit>"}`.
+
+## 7. DNS (Cloudflare)
+
+Add an **A** record: name `voicemitra-api`, the server's IP, proxy **off** (grey cloud, "DNS only"), so Caddy can get its own
+certificate. Delete any older record with that name first, and don't add an AAAA record. Wait until this shows the
+server's IP:
+
+```bash
+nslookup voicemitra-api.apoorvm.com 1.1.1.1
+```
+
+## 8. Caddy
+
+Only once step 7 shows the right IP: Caddy asks for the certificate as soon as it starts, and failed attempts are
+rate-limited. *PC:*
+
+```bash
+scp -i "$KEY" -r deploy/edge/docker-compose.yml deploy/edge/conf "${SERVER}:/opt/edge/"
+```
+
+*Server:* start it and watch for `certificate obtained successfully` (Ctrl+C stops watching, not Caddy).
+
+```bash
+cd /opt/edge && docker compose up -d && docker compose logs -f caddy
+```
+
+Then from anywhere:
 
 ```bash
 curl https://voicemitra-api.apoorvm.com/health/ready
 ```
-
-It should say `{"status":"ok","version":"<commit>"}`.
 
 **Sign-in.** Everything except the homepage's contact form and the sign-in itself needs a login. Make your staff
 login from your PC (`.env` there points at Atlas); it prints a generated password once:
@@ -165,7 +238,7 @@ curl -s -o /dev/null -w "%{http_code}
 " https://voicemitra-api.apoorvm.com/api/contact
 ```
 
-## 6. Website on Vercel at voicemitra.apoorvm.com (you, any time; API calls work once step 5 is done)
+## 9. Website on Vercel at voicemitra.apoorvm.com (any time; API calls work once step 8 is done)
 
 1. <https://vercel.com> → sign in with GitHub → **Add New → Project** → import `Apoorv012/VoiceMitra`.
 2. **Root Directory: `web`** (framework is detected as Next.js).
@@ -173,19 +246,19 @@ curl -s -o /dev/null -w "%{http_code}
    - `BACKEND_URL` = `https://voicemitra-api.apoorvm.com`
    - `NEXT_PUBLIC_WS_ORIGIN` = `wss://voicemitra-api.apoorvm.com`
 
-   The build fails on purpose if either is missing (`web/next.config.ts`). Set them now even though the API
-   host doesn't exist yet.
+   The build fails on purpose if either is missing (`web/next.config.ts`). Set them even if the API host
+   doesn't exist yet.
 4. Deploy.
 5. Domain: Vercel project → **Settings → Domains → Add** `voicemitra.apoorvm.com`. Vercel shows the DNS record it
    wants; add it in Cloudflare DNS (usually `CNAME voicemitra → cname.vercel-dns.com`, or the project-specific value
    Vercel shows) with the proxy **off** (grey cloud), so Vercel can issue the certificate.
 
-Until the API is live (steps 2-5 above) the site already works as a website: the homepage loads, but log in, the screens and the
+Until the API is live (steps 2-8 above) the site already works as a website: the homepage loads, but log in, the screens and the
 contact form can't reach the API (the form then shows the email address instead).
 
 Vercel redeploys on every push that changes `web/`, and builds a preview for pull requests.
 
-## 7. Phone apps (point them at the API host, never the website)
+## 10. Phone apps (point them at the API host, never the website)
 
 `mobile/android/gradle.properties` sets `voicemitra.serverUrl=https://voicemitra-api.apoorvm.com` (done
 2026-11-11); build and send the APK (`mobile/android/README.md`). Patients sign in with the login staff set for them
@@ -206,12 +279,29 @@ fail to load anything: update them.
 - **Deploy:** push to `main`. Backend changes go to the server; `web/` changes go to Vercel.
 - **A deploy restarts the API, which drops any call in progress.** Reminders and dose timers come back
   from the database. Avoid pushing backend changes while someone is on a call.
-- **Logs:** `ssh -i voicemitra-admin.pem ubuntu@<ip> "cd /opt/voicemitra && docker compose logs -f --tail 100 api"`
+- **Logs:** `ssh -i "$KEY" "$SERVER" "cd /opt/voicemitra && docker compose logs -f --tail 100 api"`
 - **Roll back:** re-run an older successful *Backend* run in the Actions tab (it redeploys that commit), or on
-  the server: `cd /opt/voicemitra && IMAGE_TAG=<older sha> docker compose up -d`.
+  the server: `cd /opt/voicemitra && IMAGE_TAG=$(docker image ls ghcr.io/apoorv012/voicemitra-api --format '{{.Tag}}' | tail -1) docker compose up -d`
+  (the server keeps the current image and the one before). Images from before the move to Oracle are x86 and don't run there.
+- **What uses the memory:** `docker stats` on the server.
+- **Update Caddy:** `cd /opt/edge && docker compose pull && docker compose up -d` (all sites drop for a few seconds).
 - **Change a setting:** edit `/opt/voicemitra/.env` on the server, then `docker compose up -d` there.
 - **Dependencies:** the image installs `requirements.lock`, not `requirements.txt`. After changing
   `requirements.txt`, regenerate the lock (command at the top of `requirements.lock`).
+
+## Adding another project to the server
+
+1. The project gets its own folder `/opt/<project>` (`sudo install -d -o ubuntu -g ubuntu /opt/<project>`) with its own
+   `docker-compose.yml` and `.env`. Its web-facing service joins the `edge` network under a unique alias, as in
+   [`docker-compose.yml`](docker-compose.yml). It needs no published port; if its deploy wants one for a health check, use
+   a free one on `127.0.0.1` (VoiceMitra has 8000). Its images must be built for `linux/arm64`.
+2. Add `/opt/edge/conf/sites/<project>.caddy`, like [`voicemitra.caddy`](edge/conf/sites/voicemitra.caddy), and a DNS
+   record as in step 7.
+3. Check and load it. The other sites stay up:
+
+```bash
+cd /opt/edge && docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
 
 ## Trying the image on your PC
 

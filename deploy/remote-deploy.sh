@@ -13,14 +13,24 @@ cd /opt/voicemitra
 TAG="${1:?usage: remote-deploy.sh <tag> <registry user>}"
 REGISTRY_USER="${2:?usage: remote-deploy.sh <tag> <registry user>}"
 
-[[ -f .env ]] || { echo "::error::/opt/voicemitra/.env is missing (deploy/README.md step 4)"; exit 1; }
+[[ -f .env ]] || { echo "::error::/opt/voicemitra/.env is missing (deploy/README.md step 5)"; exit 1; }
 # Without this file docker would create a *directory* in its place and Firebase would fail to load.
-[[ -f secrets/firebase.json ]] || { echo "::error::/opt/voicemitra/secrets/firebase.json is missing (deploy/README.md step 4)"; exit 1; }
+[[ -f secrets/firebase.json ]] || { echo "::error::/opt/voicemitra/secrets/firebase.json is missing (deploy/README.md step 5)"; exit 1; }
 
 docker login ghcr.io -u "$REGISTRY_USER" --password-stdin >/dev/null
 trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
 PREVIOUS="$(cat .deployed-tag 2>/dev/null || true)"
+
+# Old versions are tagged, so `docker image prune` would never remove them (over 1 GB each). Only this
+# project's images: the server is shared with other projects.
+remove_old_images() {
+  local repo=ghcr.io/apoorv012/voicemitra-api tag
+  docker image ls "$repo" --format '{{.Tag}}' | while read -r tag; do
+    [[ "$tag" == "$TAG" || "$tag" == "$PREVIOUS" || "$tag" == "<none>" ]] && continue
+    docker image rm "$repo:$tag" >/dev/null || true
+  done
+}
 
 wait_ready() {
   for _ in $(seq 1 45); do
@@ -36,7 +46,7 @@ IMAGE_TAG="$TAG" docker compose up -d --remove-orphans
 
 if wait_ready; then
   echo "$TAG" > .deployed-tag
-  docker image prune -f >/dev/null
+  remove_old_images
   echo "== $TAG is live"
   exit 0
 fi
