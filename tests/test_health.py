@@ -13,6 +13,11 @@ async def test_ready_when_db_answers(client):
     assert r.json()["status"] == "ok"
 
 
+@pytest.mark.parametrize("path", ["/health", "/health/ready"])
+async def test_head_works_for_uptime_monitors(client, path):
+    assert (await client.head(path)).status_code == 200
+
+
 async def test_not_ready_when_db_is_down(client, monkeypatch):
     from backend import main
 
@@ -24,3 +29,4 @@ async def test_not_ready_when_db_is_down(client, monkeypatch):
     r = await client.get("/health/ready")
     assert r.status_code == 503
     assert r.json()["status"] == "db_unreachable"
+    assert (await client.head("/health/ready")).status_code == 503

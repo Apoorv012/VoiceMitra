@@ -49,11 +49,14 @@ app.include_router(auth_routes.router)
 app.include_router(contact.router)
 
 
+# Both health routes also answer HEAD, which is what uptime monitors (UptimeRobot) send.
+@app.head("/health", include_in_schema=False)
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
 
 
+@app.head("/health/ready", include_in_schema=False)
 @app.get("/health/ready", include_in_schema=False)  # for the server, not part of the web/app contract
 async def ready() -> JSONResponse:
     """Like /health, but also checks MongoDB answers. The deploy waits on this, so a wrong MONGODB_URI
