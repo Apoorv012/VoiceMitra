@@ -1,4 +1,4 @@
-"""B5: ring the patient at dose time; not answered -> once more after 5 min -> caregiver alert (once).
+"""Ring the patient at dose time; not answered -> once more after 5 min -> caregiver alert (once).
 
 Real live_calls.start_voice_call with the agent and LiveKit faked out, a fake FCM sender, and a fake
 clock (sleeping just moves it on). Throwaway database via the `mongo` fixture.

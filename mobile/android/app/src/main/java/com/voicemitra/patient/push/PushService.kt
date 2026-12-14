@@ -8,8 +8,8 @@ import com.voicemitra.patient.call.Notifications
 import kotlinx.coroutines.launch
 
 /**
- * FCM data messages (mobile/API.md "Push"). A patient's phone: `ring` and `call_ended` (wakes the app even
- * when locked). A family contact's phone (C1): `alert` -> an ordinary notification; it never rings, so a
+ * FCM data messages (docs/mobile-api.md "Push"). A patient's phone: `ring` and `call_ended` (wakes the app even
+ * when locked). A family contact's phone: `alert` -> an ordinary notification; it never rings, so a
  * stale `ring` (e.g. a token left over from a patient sign-in) is ignored.
  */
 class PushService : FirebaseMessagingService() {

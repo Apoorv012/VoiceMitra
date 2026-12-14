@@ -1,4 +1,4 @@
-"""Read a photo of a doctor's prescription into draft medicines for staff to check (pilot step 8).
+"""Read a photo of a doctor's prescription into draft medicines for staff to check.
 
 Nothing is saved here: the draft fills the add-prescription form, staff fix what the model got wrong and save
 it the normal way. The photo itself isn't stored either.

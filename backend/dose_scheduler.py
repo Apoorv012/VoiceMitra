@@ -1,4 +1,4 @@
-"""Ring the patient at dose time (pilot steps 4-5).
+"""Ring the patient at dose time.
 
 One asyncio timer per patient, for their next dose slot (the same timer pattern as reminders in
 live_calls.py -- no scan loop). At the slot it starts a voice call about the medicines in it that still

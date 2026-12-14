@@ -1,4 +1,4 @@
-# VoiceMitra on the cloud server (see deploy/README.md). Lives in /opt/voicemitra on the server, next to
+# VoiceMitra on the cloud server (see docs/deployment.md). Lives in /opt/voicemitra on the server, next to
 # its .env (from deploy/server.env.example) and secrets/firebase.json. The deploy job copies this file
 # there and runs `docker compose pull && docker compose up -d` with IMAGE_TAG set to the commit.
 #

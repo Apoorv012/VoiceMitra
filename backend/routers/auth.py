@@ -2,7 +2,7 @@
 
 Website  POST /api/auth/session {username, password} -> sets the `vm_session` cookie; GET /api/auth/me;
          DELETE /api/auth/session signs out; POST /api/auth/ws-ticket -> a ticket for opening a socket.
-Apps     POST /api/auth/login -> the same device id + token as pairing (mobile/API.md, "Identity: login").
+Apps     POST /api/auth/login -> the same device id + token as pairing (docs/mobile-api.md, "Identity: login").
          Patients and their family contacts (a caregiver phone, `role` caregiver); a staff login gets 403.
 Logins   PUT/GET /api/patients/{id}/login and /api/caregivers/{id}/login (staff, or that person changing
          their own); DELETE is staff only. Staff logins come from `python -m backend.create_staff`.

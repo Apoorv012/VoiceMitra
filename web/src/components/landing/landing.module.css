@@ -277,7 +277,7 @@ main.main { overflow-x: clip; }
 }
 
 /* One column (phones, small tablets): centre the links, the email box, the form's question and button, and the
- * footer, as the user asked (2026-11-06). */
+ * footer. */
 @media (max-width: 860px) {
   .aud a { justify-self: center; }
   .mail { flex-direction: column; text-align: center; padding: 18px 16px; gap: 10px; }

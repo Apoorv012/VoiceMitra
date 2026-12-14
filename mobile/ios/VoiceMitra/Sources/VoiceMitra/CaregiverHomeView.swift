@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The family contact's home (API.md "Caregivers in the apps", C1): mirrors the website's `/caregivers/[id]`
+/// The family contact's home (docs/mobile-api.md "Caregivers in the apps"): mirrors the website's `/caregivers/[id]`
 /// page and its `cg_*` wording (web/src/lib/i18n.tsx) -- who they look after, the in-call banner, alerts with
 /// Mark as seen, today's medicines, the week, how the patient is doing, Sign out. Read-only otherwise: no Talk
 /// now, and this phone never rings. Live updates come over the caregiver socket while the app is open.

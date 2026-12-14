@@ -1,0 +1,31 @@
+name: Report a problem
+description: Something doesn't work, or works in a confusing way
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. **Please don't include real health information, names, phone numbers or passwords.**
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options: [Website, Android app, iPhone app, During a call, Somewhere else]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or browser
+      placeholder: e.g. Pixel 7 with Android 15, or Chrome on Windows
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: The time it happened, the language you were speaking, or a screenshot without personal details.

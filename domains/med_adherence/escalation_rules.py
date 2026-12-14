@@ -3,9 +3,9 @@ escalation guardrail in guardrails.py, independent of what the LLM decides) and 
 medication cross-check (used when logging a dose event or symptom).
 
 The keyword matching here is intentionally simple substring matching over Hindi/Hinglish/English
-phrasing -- good enough to force a safety override for the POC's scenarios, not a claim of robust
-NLU. `escalate_to_doctor` (the LLM-driven tool) remains the primary decision path; this module is
-the backstop.
+phrasing: it forces a safety override when a phrase matches, and is not a claim of robust NLU. The
+LLM-driven tools (`alert_caregiver`, `escalate_to_doctor`) are the primary decision path; this module
+is the backstop.
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ def detect_red_flag(text: str) -> str | None:
 
 
 def check_allergy_conflict(medicine_name: str, allergies: list[str]) -> str | None:
-    """Very simple stub cross-check: flags if an allergy name appears inside the medicine name.
-    Extended in Chunk 4 if a real drug/allergy mapping is worth adding for the demo."""
+    """Flags an allergy whose name appears inside the medicine name. A plain text check: it doesn't know
+    drug families, so it is an extra warning and not a drug-interaction check."""
     lowered_medicine = medicine_name.lower()
     for allergy in allergies:
         if allergy.strip().lower() in lowered_medicine:

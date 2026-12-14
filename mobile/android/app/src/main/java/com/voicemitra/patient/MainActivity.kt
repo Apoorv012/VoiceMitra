@@ -87,7 +87,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Signed out: login (with the server address under Advanced), the code pad. Signed in as the patient: the
- * four tabs, plus the setup checklist. Signed in as a family contact (C1): the caregiver home only.
+ * four tabs, plus the setup checklist. Signed in as a family contact: the caregiver home only.
  */
 enum class Screen { Login, Code, Today, Medicines, History, Me, Setup, Caregiver }
 

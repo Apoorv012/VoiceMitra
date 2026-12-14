@@ -7,7 +7,7 @@ symptom_check
   -> update_daily_log (nothing concerning)   -> closing_normal (terminal)
   doctor mode:
   -> escalate_to_doctor (concerning symptom) -> escalation_active (terminal; the doctor is rung)
-  caregiver mode (the pilot -- no doctor takes the calls):
+  caregiver mode (the default -- no doctor takes the calls):
   -> alert_caregiver (not well, 5+)          -> caregiver_alerted (terminal; the call ends)
 
 escalation_active is terminal itself, with no tools allowed, rather than routing through an

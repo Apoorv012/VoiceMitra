@@ -14,7 +14,7 @@ object PushToken {
      * This phone's FCM registration token, or null (no Firebase config in this build, or no network).
      * Firebase Messaging 26 deprecates tokens in favour of Firebase Installation IDs (`register()` ->
      * `onRegistered(fid)`, sent with `Message(fid=...)` on the backend). Tokens still work on both sides;
-     * moving to FIDs is a contract change (mobile/API.md) for later.
+     * moving to FIDs is a contract change (docs/mobile-api.md) for later.
      */
     @Suppress("DEPRECATION")
     suspend fun get(app: App): String? {

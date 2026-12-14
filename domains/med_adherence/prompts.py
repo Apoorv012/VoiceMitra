@@ -1,5 +1,5 @@
 """System prompt construction for the medicine-adherence agent, grounded in the tone/behavior
-shown in reference_transcripts/ (casual, warm, code-mixed Hindi-English, short turns)."""
+shown in samples/transcripts/ (casual, warm, code-mixed Hindi-English, short turns)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ EMERGENCY_NUMBER = "112"
 
 
 def caregiver_line(*, english: bool, caregiver_name: str | None, urgent: bool) -> str:
-    """The last thing the patient hears after the caregiver was alerted (pilot mode). Fixed, not
+    """The last thing the patient hears after the caregiver was alerted (caregiver mode). Fixed, not
     LLM-written, for the same reason as the hand-off line; `caregiver_name` None means nobody could be
     told, so the line doesn't claim anyone was."""
     name = re.sub(r"\s*\(.*?\)", "", caregiver_name).strip() if caregiver_name else None

@@ -1,85 +1,77 @@
-# VoiceMitra Android app
+# VoiceMitra for Android
 
-The patient's phone app: rings like a normal call (FCM push -> full-screen call screen, even when locked) and
-connects to the VoiceMitra voice agent over LiveKit. A family contact can sign in too (their website login) and gets
-the caregiver home instead: alerts, today's medicines, the week; an ordinary notification for each new alert, never
-ringing. Backend contract: `../API.md`.
+Rings like a normal call, also when the phone is locked or the app is closed, and connects the patient to the voice agent.
+A family contact signs in with their own login and gets alerts, today's medicines and the week instead.
 
-- Kotlin + Jetpack Compose, Gradle (wrapper in this folder), minSdk 26, compile/target SDK 37.
-- Application id `in.voicemitra.patient` (registered with Firebase); the Kotlin code is under
-  `com.voicemitra.patient` because `in` is a Kotlin keyword.
-- No Android Studio and **no emulator** needed: build from the command line, test on a real phone.
+- Kotlin and Jetpack Compose, Android 8 (API 26) and newer.
+- The application id is `in.voicemitra.patient`. The code is under `com.voicemitra.patient`, because `in` is a Kotlin keyword.
+- It builds from the command line; Android Studio is optional.
+- API: [docs/mobile-api.md](../../docs/mobile-api.md).
 
-## One-time setup (Windows)
+## Set up
 
-What the build needs (all user-local, outside the repo):
+You need a JDK (25 is known to work) and the Android SDK.
 
-| What | Where |
-|---|---|
-| Android SDK: `cmdline-tools/latest`, `platform-tools` (adb), `platforms/android-37.0`, `build-tools/36.0.0` (AGP's default, installed by the build itself) | e.g. `%USERPROFILE%\Android\Sdk` |
-| JDK | the existing `C:\Program Files\Java\jdk-25.0.3` (AGP 9.5 + Gradle 9.8 build fine on it) |
-| Gradle 9.8.2 + dependency cache | `%USERPROFILE%\.gradle` (downloaded by `gradlew`) |
+1. Download Google's **command line tools only** from [developer.android.com/studio](https://developer.android.com/studio) and unzip them
+   so that `<sdk>\cmdline-tools\latest\bin\sdkmanager.bat` exists, for example with `<sdk>` = `C:\Users\<you>\Android\Sdk`.
+2. Install the packages. This asks you to accept Google's licence:
 
-To set up another Windows PC:
-
-1. Download Google's **command-line tools only** (developer.android.com/studio, "Command line tools only") and
-   unzip so that `<sdk>\cmdline-tools\latest\bin\sdkmanager.bat` exists, e.g. `<sdk>` = `C:\Users\<you>\Android\Sdk`.
-2. Install the packages (the new sdkmanager uses `/` in package names; `;` breaks in `cmd`). The first command
-   asks you to accept Google's SDK licence:
-   ```bash
-   set JAVA_HOME=C:\Program Files\Java\jdk-25.0.3
-   <sdk>\cmdline-tools\latest\bin\sdkmanager.bat --sdk_root=<sdk> platform-tools platforms/android-37.0
+   ```powershell
+   & "<sdk>\cmdline-tools\latest\bin\sdkmanager.bat" --sdk_root=<sdk> platform-tools platforms/android-37.0
    ```
-   No emulator or system images are needed.
-3. Point the build at the SDK: create `mobile/android/local.properties` (gitignored) with
-   `sdk.dir=C\:/Users/<you>/Android/Sdk` (forward slashes, the colon escaped).
-4. Firebase (for push rings): put the project's `google-services.json` in `mobile/android/app/` (gitignored).
-   Without it the app still builds and runs; it just can't be rung while closed.
+3. Create `mobile/android/local.properties` with the SDK's path, forward slashes and the colon escaped:
+
+   ```properties
+   sdk.dir=C\:/Users/<you>/Android/Sdk
+   ```
+4. To ring phones while the app is closed, put your Firebase project's `google-services.json` in `mobile/android/app/`. Without it the
+   app builds and runs, but rings only while open. Git ignores both files.
 
 ## Build
 
-From `mobile/android/` (Git Bash; in PowerShell use `$env:JAVA_HOME=...` and `.\gradlew.bat`):
+In PowerShell, from `mobile/android/`:
 
-```bash
-JAVA_HOME="/c/Program Files/Java/jdk-25.0.3" ./gradlew.bat assembleDebug
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\<your jdk>"
+```
+```powershell
+.\gradlew.bat assembleRelease
 ```
 
-The APK is `app/build/outputs/apk/debug/app-debug.apk`. `assembleRelease` gives
-`app/build/outputs/apk/release/app-release.apk` (signed with the debug key, fine for sideloading).
+The APK is `app/build/outputs/apk/release/app-release.apk`. It is signed with this PC's debug key, which is fine for installing it
+directly; a later update has to be built on the same PC. For a debug build, use `assembleDebug`.
 
-## Install on a phone
+The app talks to the live API by default. To use another server, build with `-Pvoicemitra.serverUrl=https://<host>`, or change the
+address in the app under **Me → Advanced**. Debug builds also accept plain `http://<pc-ip>:8000` on the same Wi-Fi.
 
-- **USB:** on the phone, Settings -> About phone -> tap "Build number" 7 times -> Developer options -> USB
-  debugging on. Plug in, accept the prompt on the phone, then:
-  ```bash
-  ~/Android/Sdk/platform-tools/adb.exe install -r app/build/outputs/apk/debug/app-debug.apk
+## Install
+
+- **From a file:** send the APK to the phone, open it, and allow installing unknown apps when asked.
+- **Over USB:** turn on USB debugging in the phone's developer options, plug it in, then:
+
+  ```powershell
+  & "<sdk>\platform-tools\adb.exe" install -r app\build\outputs\apk\release\app-release.apk
   ```
-- **Without a cable:** send the APK file to the phone (WhatsApp/Drive/USB copy), open it, allow "Install unknown
-  apps" for that app when asked, install.
 
-## Server URL
+On first start, the app's checklist helps the patient allow calls, notifications and the microphone.
 
-The default is the tunnel hostname (`DEFAULT_SERVER_URL` in `app/build.gradle.kts`). It can be changed in the
-app's settings, e.g. to `http://<pc-ip>:8000` on the same Wi-Fi (debug builds allow plain http).
+## Tests and screenshots
 
-## Screenshots (no phone, no emulator)
-
-Every screen is drawn on the PC by Robolectric + Roborazzi (JVM only), at a phone size (1080x2400 px,
-420 dpi), light and dark, English and Hindi:
-
-```bash
-JAVA_HOME="/c/Program Files/Java/jdk-25.0.3" ./gradlew.bat screenshots
+```powershell
+.\gradlew.bat testDebugUnitTest
 ```
 
-PNGs land in `mobile/android/screenshots/` (gitignored) as `<nn_screen>_<en|hi>_<light|dark>.png`; `*_full`
-ones are the scrolling pages at full length. `12_caregiver*` / `13_caregiver_quiet*` are a family contact's
-caregiver home. The sample data and fixed clock are in
-`app/src/test/java/com/voicemitra/patient/ScreenshotTest.kt`. First run downloads Robolectric's Android jar.
+This draws every screen on the PC, without a phone or emulator, in English and Hindi, light and dark:
 
-## Look
+```powershell
+.\gradlew.bat screenshots
+```
 
-Matched to the web patient app (`web/src/app/globals.css`, `web/src/app/patients/[id]/`): the same colour tokens
-(light and dark), Plus Jakarta Sans (bundled, OFL: `app/src/main/assets/licenses/`) with the phone's own Noto Sans
-Devanagari for Hindi, the same four tabs (Today, Medicines, History, Me) and the same wording (`ui/Strings.kt` mirrors
-`web/src/lib/i18n.tsx`). Sized up for older users: 19 sp body, main buttons 60 dp, every tap target at least 56 dp.
+The images go to `mobile/android/screenshots/`, which Git ignores.
 
+## Design
+
+The app follows the website's patient app: same colours, tabs and wording. `ui/Strings.kt` mirrors `web/src/lib/i18n.tsx`, so change
+both together. Text and buttons are larger than usual, for older users; every tap target is at least 56 dp.
+
+The font is Plus Jakarta Sans, bundled under the [SIL Open Font License](app/src/main/assets/licenses/PlusJakartaSans-OFL.txt).

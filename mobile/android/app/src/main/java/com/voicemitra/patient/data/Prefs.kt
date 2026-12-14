@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.map
 private val Context.store by preferencesDataStore(name = "voicemitra")
 
 /**
- * Who this phone belongs to, after logging in or pairing (mobile/API.md). A family contact's phone
- * (`role` caregiver, C1) has `caregiverId`; `patientId` is then the patient they look after.
+ * Who this phone belongs to, after logging in or pairing (docs/mobile-api.md). A family contact's phone
+ * (`role` caregiver) has `caregiverId`; `patientId` is then the patient they look after.
  */
 data class Pairing(
     val deviceId: String,

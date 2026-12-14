@@ -2,12 +2,8 @@
 GuardrailPipeline into a running conversation.
 
 `run_chat_session` here is a manual turn loop against any OpenAI-compatible chat-completions
-client, used with ChatTransport to build and debug domains/med_adherence's actual logic before
-audio is involved (Chunk 2). Chunk 3 adds a Pipecat-pipeline-based voice entrypoint that reuses
-this exact same ToolRegistry / PolicyEngine / GuardrailPipeline / domain code -- only the turn-loop
-mechanics differ, because a real-time audio pipeline is unavoidably orchestrated differently from a
-synchronous text REPL (that's what makes it a different Transport in the first place, not a defect
-in this one).
+client. It only ever sees text: a typed chat and a voice call run the same loop, tools, policy and
+guardrails, and the Transport (core/transport/) is what turns audio into text and back.
 """
 
 from __future__ import annotations

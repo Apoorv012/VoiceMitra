@@ -1,10 +1,9 @@
 """Entrypoint that assembles an AgentRuntime for a given patient's call.
 
-Chunk 2: chat-mode only (ChatTransport), for building/debugging the agent's logic without audio.
-Chunk 3 added `run_voice_call` (LiveKitTransport) alongside this, reusing everything else
-(policy/tools/guardrails/prompts) unchanged -- only the transport differs.
+A typed chat and a voice call (`run_voice_call`, LiveKitTransport) share the same policy, tools,
+guardrails and prompts; only the transport differs. Run directly, it is a chat in the terminal:
 
-Usage: python -m domains.med_adherence.bot <patient_id>
+    python -m domains.med_adherence.bot <patient_id>
 """
 
 from __future__ import annotations
@@ -36,8 +35,8 @@ from domains.med_adherence.prompts import build_base_system_prompt
 from domains.med_adherence.tools import registry as tool_registry
 
 
-# The doctor flow (ring the doctor into the call) is off for the pilot: every call alerts the caregiver
-# instead. The code stays; DOCTOR_FLOW_ENABLED=true in .env turns it back on for every patient (the web
+# The doctor flow (ring the doctor into the call) is off by default: every call alerts the caregiver
+# instead. DOCTOR_FLOW_ENABLED=true in .env turns it on for every patient (the web
 # app's matching switch is web/src/lib/features.ts).
 CARE_MODE = (CareMode.doctor if os.getenv("DOCTOR_FLOW_ENABLED", "").strip().lower() in ("1", "true", "yes")
              else CareMode.caregiver)

@@ -16,7 +16,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * The app's own API client against a running backend (mobile/API.md). Skipped unless a server is given:
+ * The app's own API client against a running backend (docs/mobile-api.md). Skipped unless a server is given:
  *
  *     ./gradlew.bat testDebugUnitTest -PvmServer=http://127.0.0.1:8100 -PvmStaff=<user>:<password>
  *
@@ -108,7 +108,7 @@ class ApiContractTest {
     }
 
     /**
-     * C1: a family contact signs in on the app and gets a caregiver phone. Uses the first patient without a
+     * A family contact signs in on the app and gets a caregiver phone. Uses the first patient without a
      * family contact: adds one for the test and removes it at the end (which signs the phone out: 404).
      * Skipped when every patient already has one (their real login would be overwritten).
      */

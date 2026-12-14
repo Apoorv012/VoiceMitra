@@ -160,7 +160,7 @@ private struct CaregiverCard: View {
     }
 }
 
-/// Server address (dev / pilot). Default: the tunnel.
+/// Server address, for pointing the app at another backend. Default: the live API.
 struct ServerSettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

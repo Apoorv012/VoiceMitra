@@ -2,7 +2,7 @@
 # It owns ports 80/443, gets and renews the HTTPS certificates, and passes each hostname to that project's
 # container over the `edge` network. One file per site in conf/sites/.
 #
-# Copied and started by hand (deploy/README.md step 8), never by a project's CI, so deploying one project
+# Copied and started by hand (docs/deployment.md step 8), never by a project's CI, so deploying one project
 # can't break the others.
 
 name: edge

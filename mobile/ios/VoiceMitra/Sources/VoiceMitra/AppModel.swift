@@ -5,7 +5,7 @@ import UIKit
 
 /// App state: server, language, pairing, the home screen's data, and wiring between the live socket and
 /// the call center. A caregiver (family contact) signed in on this phone gets the caregiver home instead of the
-/// patient's tabs: their own socket, no ringing, no Talk now (API.md "Caregivers in the apps", C1).
+/// patient's tabs: their own socket, no ringing, no Talk now (docs/mobile-api.md "Caregivers in the apps").
 @MainActor
 @Observable
 final class AppModel {
@@ -59,7 +59,7 @@ final class AppModel {
     /// Strings: `t("Taken", "ले ली")`.
     func t(_ en: String, _ hi: String) -> String { lang == .hi ? hi : en }
 
-    // MARK: - Lifecycle (SPEC I4: the socket only while the app is in the foreground)
+    // MARK: - Lifecycle (the socket only while the app is in the foreground)
 
     func setActive(_ active: Bool) {
         isActive = active
@@ -70,7 +70,7 @@ final class AppModel {
                 await refresh()
             }
         } else if calls.phase == .idle {
-            // In the background the app can't ring anyway (SPEC I4). During a call (screen locked, background
+            // In the background the app can't ring anyway. During a call (screen locked, background
             // audio keeps the app alive) the socket stays, so voice_call_ended still arrives.
             socket.stop()
         }
@@ -130,7 +130,7 @@ final class AppModel {
         }
     }
 
-    // MARK: - Pairing (SPEC I2)
+    // MARK: - Pairing
 
     func pair(code: String) async throws {
         guard let api else { throw APIError(status: 0, detail: t("Check the server address", "सर्वर का पता जाँचें")) }
@@ -203,14 +203,14 @@ final class AppModel {
                 pairing = updated
             }
         } catch let e as APIError where e.pairingGone {
-            // For a caregiver, 404 = removed as the family contact (API.md C1).
+            // For a caregiver, 404 = removed as the family contact (docs/mobile-api.md).
             if pairing == p { signedOutByServer(removedFamilyContact: p.isCaregiver && e.status == 404) }
         } catch {
             // Offline: keep the pairing.
         }
     }
 
-    // MARK: - Home (SPEC I3)
+    // MARK: - Home
 
     func loadHome() async {
         guard let p = pairing, !p.isCaregiver, let api else { return }
@@ -277,7 +277,7 @@ final class AppModel {
         }
     }
 
-    // MARK: - Caregiver home (API.md C1)
+    // MARK: - Caregiver home (docs/mobile-api.md)
 
     func loadCaregiverHome() async {
         guard let p = pairing, p.isCaregiver, let cgId = p.caregiverId, let api else { return }

@@ -1,12 +1,12 @@
 """Transport interface: what the agent core needs from any call medium.
 
-Deliberately text-in/text-out: a voice transport (Chunk 3, Daily+Sarvam STT/TTS) converts
+Deliberately text-in/text-out: a voice transport (LiveKit + Sarvam STT/TTS) converts
 audio<->text at its own edges before handing turns to the agent core through this same interface;
-a text transport (this chunk) passes strings straight through. Either way, core/agent/ and
+a text transport passes strings straight through. Either way, core/agent/ and
 domains/med_adherence/ never see the underlying medium -- that's the whole point.
 
-A future phone transport (Twilio) is a second Transport implementation, not a change to anything
-that imports Transport.
+A phone-line transport (e.g. Twilio) would be another Transport implementation, not a change to
+anything that imports Transport.
 """
 
 from __future__ import annotations

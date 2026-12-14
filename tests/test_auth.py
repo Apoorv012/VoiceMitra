@@ -1,4 +1,4 @@
-"""Phone-app login with a username + password (mobile/API.md, "Identity: login")."""
+"""Phone-app login with a username + password (docs/mobile-api.md, "Identity: login")."""
 
 from __future__ import annotations
 
@@ -131,7 +131,7 @@ async def test_guessing_passwords_is_paused(client, mongo, monkeypatch):
     assert (await client.post("/api/auth/login", json=_login())).status_code == 429
 
 
-# --- family contacts (mobile/API.md, "Caregivers in the apps") ----------------------------------
+# --- family contacts (docs/mobile-api.md, "Caregivers in the apps") ----------------------------------
 
 async def _with_caregiver(client, mongo, name="Sunita") -> tuple[Patient, Caregiver]:
     patient = Patient(name=name, age=70, phone_number="+911")

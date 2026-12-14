@@ -1,4 +1,4 @@
-"""Pairing a phone with a patient (mobile/API.md): code from the web page -> app pairs -> token."""
+"""Pairing a phone with a patient (docs/mobile-api.md): code from the web page -> app pairs -> token."""
 
 from __future__ import annotations
 

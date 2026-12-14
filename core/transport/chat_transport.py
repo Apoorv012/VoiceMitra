@@ -1,5 +1,5 @@
 """Terminal REPL transport: agent text printed to stdout, the other party's reply typed at a
-prompt. Used to build and debug agent logic (Chunk 2) before real voice is wired in (Chunk 3)."""
+prompt. Runs the agent's full logic without audio or a web page."""
 
 from __future__ import annotations
 

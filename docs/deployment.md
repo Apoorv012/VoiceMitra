@@ -1,6 +1,8 @@
-# Deploying VoiceMitra to the cloud
+# Deployment
 
-How the pieces fit once deployed:
+How VoiceMitra is hosted, and how to set it up from scratch. The hostnames below are the live ones; use your own.
+
+How the pieces fit:
 
 ```mermaid
 flowchart LR
@@ -18,7 +20,7 @@ flowchart LR
 
 - **Backend:** one Docker container. One instance on purpose: live calls and the dose/reminder timers are kept in
   memory. Never run a second server against the same database: both would send the reminders.
-- **Caddy is the server's one front door**, shared by every project on it (`deploy/edge/`). It gets and renews the HTTPS
+- **Caddy is the server's one front door**, shared by every project on it ([`deploy/edge/`](../deploy/edge)). It gets and renews the HTTPS
   certificates itself, and reaches each project by name over a Docker network called `edge`. It is a separate compose
   project, started by hand, so deploying one project never restarts or breaks another.
 - **Open ports:** 22 (SSH), 80 and 443 TCP, and 443 UDP (HTTP/3). Call audio goes through LiveKit Cloud, not this server.
@@ -28,7 +30,7 @@ flowchart LR
   the previous image if it doesn't come up. The deploy job is skipped until the variable `DEPLOY_ENABLED` is `true`.
 - **Web:** Vercel builds `web/` itself on every push that changes it (`web/vercel.json`).
 
-Two hostnames (decided):
+Two hostnames:
 
 | Host | What | Who uses it |
 |---|---|---|
@@ -55,7 +57,7 @@ Type `"${SERVER}:"` exactly, with the braces and the colon. Without the colon, `
 
 ---
 
-## 1. MongoDB Atlas (you, any time)
+## 1. MongoDB Atlas
 
 1. <https://cloud.mongodb.com> → create a project `VoiceMitra` → **Create cluster** → **M0 (free)**,
    provider **AWS**, region **Mumbai (ap-south-1)**.
@@ -63,8 +65,8 @@ Type `"${SERVER}:"` exactly, with the braces and the colon. Without the colon, `
 3. **Network Access** → the server's IP goes here (step 4). Don't use `0.0.0.0/0`.
 4. **Connect → Drivers** → copy the `mongodb+srv://...` string. It goes in the server's `.env` as `MONGODB_URI`.
 
-Moving today's data over is optional: you can start fresh and seed instead. To copy it (needs
-[MongoDB Database Tools](https://www.mongodb.com/try/download/database-tools)):
+Copying an existing local database over is optional. It needs
+the [MongoDB Database Tools](https://www.mongodb.com/try/download/database-tools):
 
 ```bash
 mongodump --db voicemitra --out dump
@@ -77,7 +79,7 @@ mongorestore --uri "<the mongodb+srv string>" --nsInclude "voicemitra.*" dump
 
 An **Ubuntu** instance on the ARM shape (`VM.Standard.A1.Flex`), in an Indian region if possible: the database is in
 Mumbai, and distance adds delay to every turn of a call. Two things to know about Oracle's
-[free tier](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) (checked 2026-12-13):
+[free tier](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm):
 
 - It covers **2 OCPUs and 12 GB** of ARM in total. A bigger instance on a free account may be shut down.
 - Oracle may take back a free instance that stays under 20% CPU, network *and* memory for 7 days. VoiceMitra alone is that
@@ -181,8 +183,8 @@ $hostKey = ssh -i $KEY $SERVER "cat /etc/ssh/ssh_host_ed25519_key.pub"; gh secre
 ```
 
 That one pins the server's identity so a deploy can't be redirected to another machine. Run it once, right after
-creating the server. (It reads the key over your own login because Windows' `ssh-keyscan` returned nothing for this server.) The
-login user is `ubuntu`; for another one, set the secret `DEPLOY_USER`.
+creating the server. The login user is
+`ubuntu`; for another one, set the secret `DEPLOY_USER`.
 
 Finally, switch deploys on. This one is a variable, because the job has to read it before it starts:
 
@@ -230,7 +232,7 @@ curl https://voicemitra-api.apoorvm.com/health/ready
 ```
 
 **Sign-in.** Everything except the homepage's contact form and the sign-in itself needs a login. Make your staff
-login from your PC (`.env` there points at Atlas); it prints a generated password once:
+login from your PC, with `MONGODB_URI` in your `.env` pointing at Atlas; it prints a generated password once:
 
 ```bash
 .venv/Scripts/python -m backend.create_staff <username>
@@ -240,15 +242,13 @@ Then sign in at `https://voicemitra.apoorvm.com/login` and set each patient's an
 patient's page ("Sign-in logins"). Check that strangers get nothing (both should say 401, and `/docs` 404):
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}
-" https://voicemitra-api.apoorvm.com/api/patients
+curl -s -o /dev/null -w "%{http_code}\n" https://voicemitra-api.apoorvm.com/api/patients
 ```
 ```bash
-curl -s -o /dev/null -w "%{http_code}
-" https://voicemitra-api.apoorvm.com/api/contact
+curl -s -o /dev/null -w "%{http_code}\n" https://voicemitra-api.apoorvm.com/api/contact
 ```
 
-## 9. Website on Vercel at voicemitra.apoorvm.com (any time; API calls work once step 8 is done)
+## 9. Website on Vercel
 
 1. <https://vercel.com> → sign in with GitHub → **Add New → Project** → import `Apoorv012/VoiceMitra`.
 2. **Root Directory: `web`** (framework is detected as Next.js).
@@ -268,19 +268,18 @@ contact form can't reach the API (the form then shows the email address instead)
 
 Vercel redeploys on every push that changes `web/`, and builds a preview for pull requests.
 
-## 10. Phone apps (point them at the API host, never the website)
+## 10. Phone apps
 
-`mobile/android/gradle.properties` sets `voicemitra.serverUrl=https://voicemitra-api.apoorvm.com` (done
-2026-11-11); build and send the APK (`mobile/android/README.md`). Patients sign in with the login staff set for them
-on the website. Phones that already have the app pick up the new
-address with the update, unless someone typed an address under Me → Advanced. Build updates on the same PC
-each time: a sideloaded update has to be signed with the same key as the installed app.
+The apps talk to the API host, never to the website. Patients and families sign in with the login staff set for them.
 
-iPhone: `defaultServer` in `mobile/ios/VoiceMitra/Sources/VoiceMitra/Store.swift` is the API host (2026-11-11);
-rebuild and reinstall. A phone where someone typed another address keeps it (Me → Advanced).
+**Android:** `voicemitra.serverUrl` in `mobile/android/gradle.properties` sets the address; then build the APK
+([guide](../mobile/android/README.md)). Build updates on the same PC each time: a sideloaded update has to be signed with the
+same key as the installed app.
 
-Apps older than 2026-11-11 don't send their device token on every request, so against the locked-down API they
-fail to load anything: update them.
+**iPhone:** `defaultServer` in `mobile/ios/VoiceMitra/Sources/VoiceMitra/Store.swift` sets the address; then rebuild and reinstall
+([guide](../mobile/ios/README.md)).
+
+A phone where someone typed an address under **Me → Advanced** keeps it.
 
 ---
 
@@ -292,7 +291,7 @@ fail to load anything: update them.
 - **Logs:** `ssh -i "$KEY" "$SERVER" "cd /opt/voicemitra && docker compose logs -f --tail 100 api"`
 - **Roll back:** re-run an older successful *Backend* run in the Actions tab (it redeploys that commit), or on
   the server: `cd /opt/voicemitra && IMAGE_TAG=$(docker image ls ghcr.io/apoorv012/voicemitra-api --format '{{.Tag}}' | tail -1) docker compose up -d`
-  (the server keeps the current image and the one before). Images from before the move to Oracle are x86 and don't run there.
+  (the server keeps the current image and the one before).
 - **What uses the memory:** `docker stats` on the server.
 - **Update Caddy:** `cd /opt/edge && docker compose pull && docker compose up -d` (all sites drop for a few seconds).
 - **Change a setting:** edit `/opt/voicemitra/.env` on the server, then `docker compose up -d` there.
@@ -303,9 +302,9 @@ fail to load anything: update them.
 
 1. The project gets its own folder `/opt/<project>` (`sudo install -d -o ubuntu -g ubuntu /opt/<project>`) with its own
    `docker-compose.yml` and `.env`. Its web-facing service joins the `edge` network under a unique alias, as in
-   [`docker-compose.yml`](docker-compose.yml). It needs no published port; if its deploy wants one for a health check, use
+   [`docker-compose.yml`](../deploy/docker-compose.yml). It needs no published port; if its deploy wants one for a health check, use
    a free one on `127.0.0.1` (VoiceMitra has 8000). Its images must be built for `linux/arm64`.
-2. Add `/opt/edge/conf/sites/<project>.caddy`, like [`voicemitra.caddy`](edge/conf/sites/voicemitra.caddy), and a DNS
+2. Add `/opt/edge/conf/sites/<project>.caddy`, like [`voicemitra.caddy`](../deploy/edge/conf/sites/voicemitra.caddy), and a DNS
    record as in step 7.
 3. Check and load it. The other sites stay up:
 

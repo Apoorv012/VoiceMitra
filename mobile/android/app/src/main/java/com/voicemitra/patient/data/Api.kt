@@ -15,9 +15,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-// --- what the backend sends (mobile/API.md; field names as in the JSON) -----------------------
+// --- what the backend sends (docs/mobile-api.md; field names as in the JSON) -----------------------
 
-/** Login / pairing. `role` caregiver (C1): a family contact signed in; `patientId` is the patient they look after. */
+/** Login / pairing. `role` caregiver: a family contact signed in; `patientId` is the patient they look after. */
 @Serializable
 data class PairResponse(
     @SerialName("device_id") val deviceId: String,
@@ -245,7 +245,7 @@ class Api(private val baseUrl: () -> String, private val deviceToken: () -> Stri
     suspend fun medicines(patientId: String): PatientMedicines =
         send(Request.Builder().url(url("/api/app/patients/$patientId/medicines")).get().build(), PatientMedicines.serializer())
 
-    // --- the patient's own medicines (mobile/API.md "Own medicines") -----------------------------
+    // --- the patient's own medicines (docs/mobile-api.md "Own medicines") -----------------------------
 
     suspend fun addOwnMedicine(patientId: String, body: OwnMedicineBody) {
         val rb = json.encodeToString(OwnMedicineBody.serializer(), body).toRequestBody(jsonType)
@@ -283,7 +283,7 @@ class Api(private val baseUrl: () -> String, private val deviceToken: () -> Stri
     /** `wss://host/ws/patients/{id}/chat` for the patient's live events. */
     fun socketUrl(patientId: String): String = ws("/ws/patients/$patientId/chat")
 
-    // --- a family contact's phone (mobile/API.md "Caregivers in the apps") ------------------------
+    // --- a family contact's phone (docs/mobile-api.md "Caregivers in the apps") ------------------------
 
     suspend fun caregiverHome(caregiverId: String): CaregiverHome =
         send(Request.Builder().url(url("/api/app/caregivers/$caregiverId/home")).get().build(), CaregiverHome.serializer())

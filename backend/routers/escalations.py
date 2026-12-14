@@ -4,7 +4,7 @@ Dashboard socket  /ws/doctors/{id}          server -> snapshot | incoming_call |
 Call-page socket  /ws/escalations/{id}      server -> snapshot | message | status
                                             client -> {"type": "reply", "text": "..."}
 Join / end are plain POSTs. Events come from backend/escalations.py; nothing here is polled.
-Staff only for now: the doctor flow is off for the pilot and doctors have no logins yet.
+Staff only: doctors have no logins of their own, and the doctor flow is off unless DOCTOR_FLOW_ENABLED is set.
 """
 
 from __future__ import annotations

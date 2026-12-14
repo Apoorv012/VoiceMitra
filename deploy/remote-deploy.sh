@@ -13,9 +13,9 @@ cd /opt/voicemitra
 TAG="${1:?usage: remote-deploy.sh <tag> <registry user>}"
 REGISTRY_USER="${2:?usage: remote-deploy.sh <tag> <registry user>}"
 
-[[ -f .env ]] || { echo "::error::/opt/voicemitra/.env is missing (deploy/README.md step 5)"; exit 1; }
+[[ -f .env ]] || { echo "::error::/opt/voicemitra/.env is missing (docs/deployment.md step 5)"; exit 1; }
 # Without this file docker would create a *directory* in its place and Firebase would fail to load.
-[[ -f secrets/firebase.json ]] || { echo "::error::/opt/voicemitra/secrets/firebase.json is missing (deploy/README.md step 5)"; exit 1; }
+[[ -f secrets/firebase.json ]] || { echo "::error::/opt/voicemitra/secrets/firebase.json is missing (docs/deployment.md step 5)"; exit 1; }
 
 docker login ghcr.io -u "$REGISTRY_USER" --password-stdin >/dev/null
 trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT

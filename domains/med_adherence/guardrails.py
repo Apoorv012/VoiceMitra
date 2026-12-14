@@ -16,7 +16,7 @@ from domains.med_adherence.prompts import HANDOFF_LINE_ENGLISH, HANDOFF_LINE_HIN
 
 # update_daily_log seriousness (1-10, scored by the LLM): below OFFER_DOCTOR just log it; from there up
 # to ESCALATE_AT the patient is asked whether they want the doctor; at ESCALATE_AT and above escalate.
-# In caregiver mode (the pilot) there is no doctor to offer: from OFFER_DOCTOR up the caregiver is
+# In caregiver mode (the default) there is no doctor to offer: from OFFER_DOCTOR up the caregiver is
 # alerted (urgently from ESCALATE_AT, see tools.alert_caregiver).
 OFFER_DOCTOR_AT_SERIOUSNESS = 5
 ESCALATE_AT_SERIOUSNESS = 8
@@ -37,7 +37,7 @@ DOSAGE_CHANGE_OR_DIAGNOSIS_ENGLISH = [
     "you might have", "this is likely",
 ]
 
-# The agent must not give advice or reassurance of any kind (for now). Deliberately narrow phrases:
+# The agent must not give advice or reassurance of any kind. Deliberately narrow phrases:
 # anything common in ordinary polite speech would cause false blocks.
 ADVICE_OR_REASSURANCE_HINGLISH = [
     "aaram kar", "rest kar", "paani pi", "aap ko chahiye", "aapko chahiye", "meri salah", "meri rai",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time setup of a fresh Ubuntu server (Oracle Cloud, ARM) that hosts several projects. Run it once after
-# logging in over SSH (deploy/README.md step 2):
+# logging in over SSH (docs/deployment.md step 2):
 #
 #   sudo bash bootstrap-server.sh
 #
@@ -56,4 +56,4 @@ apt-get install -y unattended-upgrades >/dev/null
 dpkg-reconfigure -f noninteractive unattended-upgrades || true
 
 echo
-echo "Done. Log out and back in (so '$LOGIN_USER' is in the docker group), then go on with deploy/README.md step 3."
+echo "Done. Log out and back in (so '$LOGIN_USER' is in the docker group), then go on with docs/deployment.md step 3."

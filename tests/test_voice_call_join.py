@@ -1,4 +1,4 @@
-"""B2: a phone that was rung asks how to join the patient's voice call (mobile/API.md, "Calls")."""
+"""A phone that was rung asks how to join the patient's voice call (docs/mobile-api.md, "Calls")."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
-"""Care mode: in the pilot (caregiver) a patient who isn't well gets their caregiver alerted and the
-call ends; in doctor mode the doctor is rung as before."""
+"""Care mode: in caregiver mode (the default) a patient who isn't well gets their caregiver alerted and the
+call ends; in doctor mode the doctor is rung."""
 
 from __future__ import annotations
 

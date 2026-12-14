@@ -177,7 +177,7 @@ class ScreenshotTest {
         )
     }
 
-    // A family contact's phone (C1): the caregiver home, no tab bar.
+    // A family contact's phone: the caregiver home, no tab bar.
     @Test
     fun caregiverHome() = shoot("12_caregiver", signedIn = true) {
         TabPage { CaregiverBody(SampleData.caregiverHome, busy = null, onSeen = {}, onLogOut = {}) }

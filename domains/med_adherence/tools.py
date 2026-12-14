@@ -1,7 +1,7 @@
 """LLM-callable tools for the medicine-adherence agent, registered against a domain-owned
-ToolRegistry and persisted straight to Mongo via backend.db/backend.models (a deliberate
-simplification for the POC -- the domain layer reaches into backend.db directly rather than going
-through an HTTP client/repository abstraction, since it's one Python codebase end to end)."""
+ToolRegistry and persisted straight to Mongo via backend.db/backend.models. The domain layer uses
+backend.db directly, with no HTTP client or repository layer between, because the agent and the API
+are one Python process."""
 
 from __future__ import annotations
 

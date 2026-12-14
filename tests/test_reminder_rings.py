@@ -1,4 +1,4 @@
-"""B4: a "remind me later" reminder starts a voice call (so the patient's phone rings), after any call
+"""A "remind me later" reminder starts a voice call (so the patient's phone rings), after any call
 they are already on."""
 
 from __future__ import annotations

@@ -45,7 +45,7 @@ data class Line(val fromPatient: Boolean, val text: String)
 
 /**
  * The call engine: rings (from an FCM push or the patient socket -- one code path), answers by joining
- * the LiveKit room the backend made (mobile/API.md "Calls"), and hangs up. Single instance in [App].
+ * the LiveKit room the backend made (docs/mobile-api.md "Calls"), and hangs up. Single instance in [App].
  *
  * Audio defaults to the loudspeaker (elderly users hold the phone in front of them); a Bluetooth or
  * wired headset wins when one is plugged in. If the network drops, LiveKit reconnects by itself; if
@@ -77,7 +77,7 @@ class CallManager(private val app: App) {
         if (s is CallState.Ringing && s.callId == callId) return
         if (s !is CallState.Idle && s !is CallState.Ended) return  // already busy with a call
         val pairing = app.settings.value.pairing ?: return
-        if (pairing.isCaregiver) return  // a family contact's phone never rings (mobile/API.md, C1)
+        if (pairing.isCaregiver) return  // a family contact's phone never rings (docs/mobile-api.md)
         endedJob?.cancel()
         _state.value = CallState.Ringing(callId)
         Notifications.showIncoming(app, callId)

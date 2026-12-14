@@ -1,6 +1,6 @@
 import Foundation
 
-// The backend calls the app makes, per ../../API.md. JSON keys are snake_case; decoded with
+// The backend calls the app makes, per docs/mobile-api.md. JSON keys are snake_case; decoded with
 // .convertFromSnakeCase, so `next_dose` arrives as `nextDose`.
 
 // MARK: - Response shapes (subset of backend/views.py and backend/routers/*.py)
@@ -120,7 +120,7 @@ struct MedicineView: Decodable, Identifiable {
     var isOwn: Bool { source == "own" }
 }
 
-/// One of the patient's own medicines to add or change (API.md "Own medicines").
+/// One of the patient's own medicines to add or change (docs/mobile-api.md "Own medicines").
 struct OwnMedicineBody: Encodable {
     let medicineName: String
     let dosage: String
@@ -202,8 +202,8 @@ struct LoginRequest: Encodable {
     }
 }
 
-/// Login and pairing answer with this. `role` / `caregiverId` / `caregiverName` are new in C1 (API.md
-/// "Caregivers in the apps"); no `role` means a patient.
+/// Login and pairing answer with this. Older servers leave out `role` / `caregiverId` / `caregiverName`
+/// (docs/mobile-api.md "Caregivers in the apps"); no `role` means a patient.
 struct PairResponse: Decodable {
     let deviceId: String
     let deviceToken: String
@@ -219,7 +219,7 @@ struct PairResponse: Decodable {
     }
 }
 
-/// GET /api/devices/{id}: the launch check, with the same C1 fields as login.
+/// GET /api/devices/{id}: the launch check, with the same role fields as login.
 struct DeviceInfo: Decodable {
     let deviceId: String
     let patientId: String
@@ -273,12 +273,12 @@ struct APIError: LocalizedError {
     let status: Int
     let detail: String
     var errorDescription: String? { "\(detail) (\(status))" }
-    /// 401/404 on an X-Device-Token endpoint: the pairing is gone (API.md), pair again.
+    /// 401/404 on an X-Device-Token endpoint: the pairing is gone (docs/mobile-api.md), pair again.
     var pairingGone: Bool { status == 401 || status == 404 }
 }
 
 /// Once signed in, every request -- and the patient socket's handshake -- carries the phone's `X-Device-Token`:
-/// the server tells a phone nothing about a patient without it (mobile/API.md).
+/// the server tells a phone nothing about a patient without it (docs/mobile-api.md).
 struct API {
     let base: URL
     let deviceToken: String?
@@ -296,7 +296,7 @@ struct API {
         socketRequest("ws/patients/\(patientId)/chat")
     }
 
-    /// wss://<host>/ws/caregivers/{id}: every message means "refetch the caregiver home" (API.md C1).
+    /// wss://<host>/ws/caregivers/{id}: every message means "refetch the caregiver home" (docs/mobile-api.md).
     func caregiverSocketRequest(caregiverId: String) -> URLRequest? {
         socketRequest("ws/caregivers/\(caregiverId)")
     }
@@ -318,7 +318,7 @@ struct API {
         try await send("GET", "api/app/patients/\(patientId)/medicines")
     }
 
-    // The patient's own medicines (API.md "Own medicines"). Prescribed ones answer 403 here.
+    // The patient's own medicines (docs/mobile-api.md "Own medicines"). Prescribed ones answer 403 here.
     func addOwnMedicine(patientId: String, body: OwnMedicineBody) async throws {
         try await sendEmpty("POST", "api/patients/\(patientId)/own-medicines", body: body)
     }

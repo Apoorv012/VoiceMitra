@@ -1,4 +1,4 @@
-"""Fixture data for the demo: patient "Arjun" (matches reference_transcripts/), a doctor,
+"""Fixture data for the demo: patient "Arjun" (matches samples/transcripts/), a doctor,
 a caregiver, and a PCM 500 prescription. Run with: python -m backend.seed
 """
 

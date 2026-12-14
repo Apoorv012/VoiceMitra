@@ -1,4 +1,4 @@
-"""Pydantic models mirroring the data model in the approved plan (extends reference_transcripts/original_schema.txt)."""
+"""The data model: every document stored in MongoDB, as Pydantic models."""
 
 from __future__ import annotations
 
@@ -96,8 +96,8 @@ class SymptomSeverity(str, Enum):
 
 class CareMode(str, Enum):
     """Who is brought in when the patient isn't well. One switch for every call, not per patient:
-    DOCTOR_FLOW_ENABLED in .env (off for the pilot -- see domains/med_adherence/bot.py)."""
-    caregiver = "caregiver"  # the pilot: the caregiver is alerted, no doctor is rung
+    DOCTOR_FLOW_ENABLED in .env (off by default -- see domains/med_adherence/bot.py)."""
+    caregiver = "caregiver"  # the default: the caregiver is alerted, no doctor is rung
     doctor = "doctor"        # the doctor is rung and merged into the call
 
 
@@ -249,8 +249,8 @@ class Escalation(MongoDocument):
 
 
 class CaregiverNotification(MongoDocument):
-    """An alert to a patient's caregiver. Delivery is simulated for the POC: the record (shown on the
-    patient/family page) is the notification."""
+    """An alert to a patient's caregiver. The record is what the family page and the
+    apps show; the caregiver's Android phones also get a push (backend/push_fcm.py)."""
 
     patient_id: str
     caregiver_id: str
@@ -294,7 +294,7 @@ class Patient(MongoDocument):
 
 
 # ---------------------------------------------------------------------------
-# Phones (mobile/API.md): a patient's phone pairs once with a short code from the web app, then
+# Phones (docs/mobile-api.md): a patient's phone pairs once with a short code from the web app, then
 # rings when a voice call starts for them.
 # ---------------------------------------------------------------------------
 
@@ -316,7 +316,7 @@ class Device(MongoDocument):
     role: DeviceRole = DeviceRole.patient
     caregiver_id: str | None = None  # set on caregiver phones
     platform: DevicePlatform
-    push_token: str | None = None  # FCM registration token (Android); none on iPhone for now
+    push_token: str | None = None  # FCM registration token (Android); none on iPhone
     name: str | None = None        # e.g. "Pixel 7", shown on the patient's page
     token_hash: str
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -334,7 +334,7 @@ class PairingCode(MongoDocument):
 
 
 class LoginRole(str, Enum):
-    staff = "staff"          # hospital/pilot staff: the operator screens, everything
+    staff = "staff"          # hospital or clinic staff: the operator screens, everything
     patient = "patient"      # the patient: their own app (website and phone apps)
     caregiver = "caregiver"  # a patient's family contact: their page on the website
 
@@ -357,7 +357,7 @@ class Login(MongoDocument):
 
 class ContactTopic(str, Enum):
     demo = "demo"        # book a demo
-    pilot = "pilot"      # run a pilot at a clinic or hospital
+    pilot = "pilot"      # use it at a clinic or hospital
     family = "family"    # set it up for a family member
     other = "other"
 

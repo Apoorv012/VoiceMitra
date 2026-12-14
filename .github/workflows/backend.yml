@@ -1,4 +1,4 @@
-# Backend CI/CD (deploy/README.md explains the setup).
+# Backend CI/CD (docs/deployment.md explains the setup).
 #   pull request -> test
 #   push to main -> test -> build the image (ghcr.io) -> deploy to the server
 # The deploy job is skipped unless the repository variable DEPLOY_ENABLED is "true", so this works before a
@@ -124,7 +124,7 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
           for name in SSH_KEY KNOWN_HOSTS HOST; do
-            [ -n "${!name}" ] || { echo "::error::the deploy secret for $name is not set (see deploy/README.md)"; exit 1; }
+            [ -n "${!name}" ] || { echo "::error::the deploy secret for $name is not set (see docs/deployment.md)"; exit 1; }
           done
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy

@@ -33,7 +33,7 @@ class BasicsTest {
 
     @Test
     fun aMissingRoleIsAPatient() {
-        // An older server (before C1) sends no role.
+        // An older server (before caregiver logins) sends no role.
         val old = json.decodeFromString(PairResponse.serializer(),
             """{"device_id": "d", "device_token": "t", "patient_id": "p", "patient_name": "Sunita"}""")
         assertEquals("patient", Pairing.roleOf(old.role))

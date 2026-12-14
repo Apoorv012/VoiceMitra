@@ -1,4 +1,4 @@
-"""B3: a voice call rings the patient's Android phones over FCM (fake sender here)."""
+"""A voice call rings the patient's Android phones over FCM (fake sender here)."""
 
 from __future__ import annotations
 
@@ -117,7 +117,7 @@ async def test_starting_a_voice_call_rings_and_ending_it_cancels(mongo, fake, mo
     assert [d["type"] for _, d in fake.sent] == ["ring", "call_ended", "call_ended"]
 
 
-# --- caregiver phones (mobile/API.md, "Caregivers in the apps") ---------------------------------
+# --- caregiver phones (docs/mobile-api.md, "Caregivers in the apps") ---------------------------------
 
 async def test_rings_skip_caregiver_phones_but_old_records_ring(mongo, fake):
     await _device(mongo, push_token="tok-family", role="caregiver", caregiver_id="c1")

@@ -62,7 +62,7 @@ class Strings private constructor(val lang: Lang) {
         "यूज़रनेम या पासवर्ड गलत है। कृपया जाँचकर फिर कोशिश करें।")
     val tooManyTries = t("Too many tries. Please wait 10 minutes, then try again.",
         "बहुत बार कोशिश हो गई। कृपया 10 मिनट रुककर फिर कोशिश करें।")
-    // Not sent since C1 (family contacts sign in here now); kept for an older server.
+    // Only older servers send this (family contacts sign in here too).
     val familyLogin = t("This is a family login. Family members use the website: open voicemitra.apoorvm.com in a browser.",
         "यह परिवार वालों का लॉगिन है। परिवार वाले वेबसाइट इस्तेमाल करते हैं: ब्राउज़र में voicemitra.apoorvm.com खोलें।")
     val staffLogin = t("This is a staff login. Staff use the website: voicemitra.apoorvm.com.",

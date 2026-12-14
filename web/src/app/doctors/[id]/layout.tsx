@@ -8,7 +8,7 @@ import { useApi } from "@/lib/api";
 import { RequireSignIn } from "@/components/RequireSignIn";
 import type { DoctorOverview } from "@/lib/types";
 
-// Staff only for now: the doctor flow is off for the pilot and doctors have no logins yet.
+// Staff only: doctors have no logins of their own (the doctor flow is off by default, see lib/features.ts).
 export default function DoctorLayout({ children }: { children: ReactNode }) {
   return (
     <RequireSignIn allow={(me) => me.role === "staff"}>

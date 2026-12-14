@@ -1,5 +1,5 @@
 # The VoiceMitra API (backend/ + the agent in core/ and domains/), as deployed to the cloud server.
-# Built and pushed by .github/workflows/backend.yml; run by deploy/docker-compose.yml. See deploy/README.md.
+# Built and pushed by .github/workflows/backend.yml; run by deploy/docker-compose.yml. See docs/deployment.md.
 #
 # One process, one worker, on purpose: live calls, escalations and dose/reminder timers live in this
 # process's memory, so a second worker or replica would split them.

@@ -1,0 +1,19 @@
+name: Share feedback or an idea
+description: What you liked, what got in the way, or what is missing
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. **Please don't include real health information, names, phone numbers or passwords.**
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who are you?
+      options: [Patient, Family member, Doctor or clinic staff, Developer, Just trying it out]
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: One thing that worked well or badly is already useful.
+    validations:
+      required: true

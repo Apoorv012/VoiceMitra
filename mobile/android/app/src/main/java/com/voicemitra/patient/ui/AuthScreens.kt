@@ -104,7 +104,7 @@ private fun AuthHeading(title: String, sub: String, icon: ImageVector? = null) {
     }
 }
 
-/** The main way in: the username + password the family set on the web app (mobile/API.md "Identity: login"). */
+/** The main way in: the username + password the family set on the web app (docs/mobile-api.md "Identity: login"). */
 @Composable
 fun LoginScreen(onUseCode: () -> Unit, settings: com.voicemitra.patient.data.Settings? = null, notice: String? = null) {
     val s = LocalStrings.current

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Today tab (SPEC I3, the web's patient home): greeting, the check-in card with the big Talk button, next
+/// The Today tab (the web's patient home): greeting, the check-in card with the big Talk button, next
 /// dose, today's medicines, the week, how they're doing, calls coming up.
 struct TodayView: View {
     @Environment(AppModel.self) private var model

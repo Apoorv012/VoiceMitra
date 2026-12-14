@@ -124,7 +124,7 @@ async def end_patient_call(patient_id: str) -> None:
              dependencies=[Depends(require_patient)])
 async def start_patient_voice_call(patient_id: str, x_device_token: str | None = Header(default=None)) -> None:
     """Talk now (web or phone app). A phone sends its `X-Device-Token` so it isn't rung for the call
-    it just started itself (mobile/API.md)."""
+    it just started itself (docs/mobile-api.md)."""
     from backend.routers.devices import device_for_token
 
     device = await device_for_token(x_device_token)

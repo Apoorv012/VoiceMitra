@@ -1,4 +1,4 @@
-# Versions checked 2026-11-04 (latest stable on Google Maven / Maven Central).
+# Stable releases from Google Maven / Maven Central.
 [versions]
 agp = "9.5.0"
 kotlin = "2.4.21"

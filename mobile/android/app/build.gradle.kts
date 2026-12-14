@@ -24,8 +24,8 @@ android {
         versionName = "0.1.0"
         // Where the app talks to the backend unless changed in its settings (Me -> Advanced). Set by
         // `voicemitra.serverUrl` in gradle.properties, or per build: `./gradlew assembleRelease
-        // -Pvoicemitra.serverUrl=https://...`. Default: the home PC's tunnel.
-        val serverUrl = providers.gradleProperty("voicemitra.serverUrl").orNull ?: "https://test-voicemitra.apoorvm.com"
+        // -Pvoicemitra.serverUrl=https://...`. Default: the live API.
+        val serverUrl = providers.gradleProperty("voicemitra.serverUrl").orNull ?: "https://voicemitra-api.apoorvm.com"
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$serverUrl\"")
         buildConfigField("boolean", "HAS_FIREBASE", hasFirebaseConfig.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -37,7 +37,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Sideloaded pilot builds: signed with the debug key so `assembleRelease` gives an installable APK.
+            // Sideloaded builds: signed with the debug key so `assembleRelease` gives an installable APK.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

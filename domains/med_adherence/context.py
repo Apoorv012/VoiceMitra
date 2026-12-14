@@ -38,7 +38,7 @@ class EscalationRequest:
 
 @dataclass
 class CaregiverAlert:
-    """The caregiver was alerted (pilot mode) -- kept for the line the patient hears last."""
+    """The caregiver was alerted (caregiver mode) -- kept for the line the patient hears last."""
 
     reason: str
     urgent: bool
@@ -52,7 +52,7 @@ class CallContext(AgentContext):
     due: list[DueMedicine]
     slot_at: datetime | None  # the dose slot the call is about (naive UTC); None: nothing due, a check-in
     allergies: list[str] = field(default_factory=list)
-    # Who is brought in when the patient isn't well: the doctor (rung into the call) or, in the pilot,
+    # Who is brought in when the patient isn't well: the doctor (rung into the call) or, by default,
     # the caregiver (alerted; the call then ends).
     care_mode: CareMode = CareMode.caregiver
     dose_statuses: dict[str, DoseStatus] = field(default_factory=dict)  # dosage_id -> what was logged

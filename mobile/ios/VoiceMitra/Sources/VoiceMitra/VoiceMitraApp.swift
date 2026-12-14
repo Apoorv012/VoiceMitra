@@ -30,7 +30,7 @@ struct RootView: View {
                 SignInView()
                     .transition(.opacity)
             } else if model.isCaregiver {
-                // A family contact: their own home, no tabs, no Talk now, never rings (API.md C1).
+                // A family contact: their own home, no tabs, no Talk now, never rings (docs/mobile-api.md).
                 CaregiverHomeView()
                     .transition(.opacity)
             } else {

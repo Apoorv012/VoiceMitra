@@ -240,7 +240,9 @@ async def escalate(patient: Patient, doctor: Doctor, call: Call, reason: str, at
         await db.caregiver_notifications_col().insert_one(db.model_to_doc(CaregiverNotification(
             patient_id=patient.id, caregiver_id=caregiver.id, call_id=call.id, trigger=CaregiverNotifyOn.escalation,
             created_at=at + timedelta(minutes=9),
-            message=f"{patient.name} reported {reason.lower()} The doctor was connected and advised urgent care.")))
+            urgent=True,
+            message=(f"URGENT: {patient.name} reported {reason.lower().rstrip('.')} on today's medicine call. "
+                     "Please check on them right away."))))
 
 
 if __name__ == "__main__":

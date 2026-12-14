@@ -69,7 +69,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * A family contact's phone (mobile/API.md "Caregivers in the apps"): the website's caregiver page
+ * A family contact's phone (docs/mobile-api.md "Caregivers in the apps"): the website's caregiver page
  * (web/src/app/caregivers/[id]/page.tsx). Loads `GET /api/app/caregivers/{id}/home` while on screen,
  * again on every caregiver-socket message, every minute, and on pull-down. 401/404 = no longer signed in
  * (or no longer the family contact): forget the login. Read-only apart from "Mark as seen"; no Talk now,

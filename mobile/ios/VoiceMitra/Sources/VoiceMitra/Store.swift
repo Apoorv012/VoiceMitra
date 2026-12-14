@@ -8,7 +8,7 @@ enum Lang: String, CaseIterable {
 /// Small settings kept in UserDefaults (nothing secret).
 enum Prefs {
     /// The tunnel's public HTTPS hostname (README: Cloudflare Tunnel sends /api and /ws to :8000).
-    static let defaultServer = "https://voicemitra-api.apoorvm.com"  // the cloud API; the home tunnel is test-voicemitra
+    static let defaultServer = "https://voicemitra-api.apoorvm.com"  // the live API
 
     static var server: String {
         get { UserDefaults.standard.string(forKey: "server_url") ?? defaultServer }
@@ -31,7 +31,7 @@ struct Pairing: Codable, Equatable {
     var deviceToken: String?
     var patientId: String
     var patientName: String
-    /// "patient" | "caregiver" (API.md C1). Missing (older backends, pairings saved by older builds) = patient.
+    /// "patient" | "caregiver" (docs/mobile-api.md). Missing (older backends, pairings saved by older builds) = patient.
     var role: String?
     /// Set for a caregiver (family contact) signed in on this phone; `patientId` is then the patient they look after.
     var caregiverId: String?

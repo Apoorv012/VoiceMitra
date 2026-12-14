@@ -1,8 +1,8 @@
 """Caregiver notification. Deliberately not an LLM-callable tool: it fires from the escalation code
-path itself, so the agent can neither skip it nor spam a family member. Delivery is simulated for the
-POC -- the stored CaregiverNotification (shown on the patient/family page and noted in the call log)
-is the notification; a real SMS/WhatsApp send would slot in where the record is written. The family
-contact's Android phones also get a push with ids only (backend/push_fcm.py `alert`)."""
+path itself, so the agent can neither skip it nor spam a family member. The stored
+CaregiverNotification is the alert: the family page and the apps show it, and the call log notes it.
+The family contact's Android phones also get a push with ids only (backend/push_fcm.py `alert`).
+Another channel (SMS, WhatsApp) would be sent from where the record is written."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ async def notify_caregiver_of_escalation(context: CallContext, reason: str) -> d
 
 
 async def notify_caregiver_unwell(context: CallContext, reason: str, *, urgent: bool) -> dict:
-    """Pilot (care_mode caregiver): the patient isn't well and no doctor takes the call. Uses the
+    """care_mode caregiver: the patient isn't well and no doctor takes the call. Uses the
     escalation trigger, so a caregiver who opted out of escalation alerts doesn't get these either."""
     def message(name: str) -> str:
         if urgent:

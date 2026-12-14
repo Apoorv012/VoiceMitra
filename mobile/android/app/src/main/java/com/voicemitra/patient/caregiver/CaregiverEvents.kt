@@ -12,7 +12,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
 /**
- * The caregiver socket (`/ws/caregivers/{id}`, mobile/API.md "Caregivers in the apps"), open while it is
+ * The caregiver socket (`/ws/caregivers/{id}`, docs/mobile-api.md "Caregivers in the apps"), open while it is
  * collected (the caregiver home, while on screen). Emits once per message -- `snapshot`, `alert`,
  * `alerts_seen`, `call_started`, `call_ended` all just mean "refetch the home" -- and once more whenever the
  * socket closes, so a refused socket (1008: the phone was signed out, e.g. the family contact was removed;

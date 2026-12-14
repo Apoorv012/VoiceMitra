@@ -1,6 +1,6 @@
 "use client";
 
-// "Connect a phone": shows a 6-digit code the VoiceMitra phone app pairs with (mobile/API.md).
+// "Connect a phone": shows a 6-digit code the VoiceMitra phone app pairs with (docs/mobile-api.md).
 // While the code is on screen the list of paired phones is re-read every few seconds, so the card
 // says "Phone connected" as soon as the phone has used it.
 

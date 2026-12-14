@@ -7,8 +7,8 @@ in runtime/policy/tools/guardrails needs to change.
 Sarvam: confirmed against https://docs.sarvam.ai/api-reference/chat/chat-completions.
 Gemini: confirmed against https://ai.google.dev/gemini-api/docs/openai.
 
-Chunk 3's voice pipeline still uses Sarvam specifically for STT/TTS (best Hindi/Hinglish
-quality) regardless of which LLM provider is used for chat-completions here.
+Speech-to-text and text-to-speech always use Sarvam (best Hindi/Hinglish quality), whichever LLM
+provider is used for chat-completions here.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 # 5-8 requests, so Flash's daily quota exhausts almost immediately during iterative testing.
 GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
-# Backwards-compatible aliases (Chunk 2 code imports these names directly).
+# The model used when nothing else is asked for.
 DEFAULT_MODEL = SARVAM_DEFAULT_MODEL
 
 

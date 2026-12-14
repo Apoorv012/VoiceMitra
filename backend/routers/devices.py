@@ -1,4 +1,4 @@
-"""Phones paired to a patient (mobile/API.md, "Identity: pairing").
+"""Phones paired to a patient (docs/mobile-api.md, "Identity: pairing").
 
 The patient's page shows a 6-digit code ("Connect a phone"); the phone app sends it to
 `POST /api/devices/pair` and gets back a device id + secret token. The token (sent as

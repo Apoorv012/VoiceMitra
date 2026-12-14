@@ -7,7 +7,7 @@ pydantic-settings
 python-dotenv
 tzdata  # Windows has no system timezone database; the UI shows times in APP_TIMEZONE
 
-# Agent core (Chunk 2: Sarvam LLM via OpenAI-compatible client)
+# Agent core: the LLM (Sarvam or Gemini) through an OpenAI-compatible client
 openai
 
 # Voice: Pipecat for audio I/O (Sarvam STT/TTS), LiveKit as the room.
@@ -20,5 +20,5 @@ aiohttp
 # Phone app: ring the patient's Android phone (FCM push). Optional at runtime: see FIREBASE_CREDENTIALS.
 firebase-admin
 
-# Eval harness (added in Chunk 5)
+# Tests
 pytest

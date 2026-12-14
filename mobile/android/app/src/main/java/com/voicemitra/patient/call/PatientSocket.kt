@@ -16,7 +16,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
 /**
- * The patient's live-event socket (mobile/API.md "Live events"), held while the app is on screen or a
+ * The patient's live-event socket (docs/mobile-api.md "Live events"), held while the app is on screen or a
  * call is on. It rings from `voice_call` (the same path as a push, so a ring is never shown twice),
  * stops ringing on `voice_call_ended`, and feeds the call's transcript from `log_entry`.
  */

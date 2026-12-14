@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// SPEC I4/I5: full screen while a call rings (under CallKit's banner, or alone if CallKit refused it),
+/// Full screen while a call rings (under CallKit's banner, or alone if CallKit refused it),
 /// connects, and is live.
 struct CallScreen: View {
     @Environment(AppModel.self) private var model

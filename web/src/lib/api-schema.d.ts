@@ -437,7 +437,7 @@ export interface paths {
         /**
          * Start Patient Voice Call
          * @description Talk now (web or phone app). A phone sends its `X-Device-Token` so it isn't rung for the call
-         *     it just started itself (mobile/API.md).
+         *     it just started itself (docs/mobile-api.md).
          */
         post: operations["start_patient_voice_call_api_patients__patient_id__voice_call_post"];
         delete?: never;

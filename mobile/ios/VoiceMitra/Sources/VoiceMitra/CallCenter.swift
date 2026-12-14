@@ -9,7 +9,7 @@ import Observation
 /// Audio: CallKit owns the AVAudioSession. LiveKit's automatic session configuration is off and its audio
 /// engine is only allowed to run between CallKit's didActivate and didDeactivate -- starting the engine on a
 /// session CallKit hasn't activated yet is the classic "answered but silent" bug. If CallKit refuses a call
-/// (SPEC I4 fallback), the app rings in-app and manages the session itself (`usingCallKit == false`).
+/// (the fallback), the app rings in-app and manages the session itself (`usingCallKit == false`).
 @MainActor
 @Observable
 final class CallCenter: NSObject {
@@ -312,7 +312,7 @@ final class CallCenter: NSObject {
         enableEngine()
     }
 
-    /// Speaker on by default (SPEC I5); the button switches to the earpiece.
+    /// Speaker on by default; the button switches to the earpiece.
     private func applySpeaker() {
         try? AVAudioSession.sharedInstance().overrideOutputAudioPort(isSpeaker ? .speaker : .none)
     }
@@ -379,7 +379,7 @@ extension CallCenter: CXProviderDelegate {
             let api = api, patientId = patientId
             action.fulfill()
             Task {
-                // The ring carried the join details; fall back to asking the backend (API.md: GET .../voice-call).
+                // The ring carried the join details; fall back to asking the backend (docs/mobile-api.md: GET .../voice-call).
                 var target = known
                 if target == nil, let api, let patientId { target = try? await api.voiceCall(patientId: patientId) }
                 guard let target else { self.remoteEnded(); return }

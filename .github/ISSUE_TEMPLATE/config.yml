@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Write to us privately
+    url: https://voicemitra.apoorvm.com/#contact
+    about: For anything personal, or to ask for access for your family or clinic
+  - name: Report a security problem
+    url: https://github.com/Apoorv012/VoiceMitra/security/advisories/new
+    about: Please don't report security problems in a public issue

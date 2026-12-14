@@ -8,7 +8,7 @@ struct SignInView: View {
     @State private var showServer = false
 
     var body: some View {
-        // One screen, no scrolling at the default text size (user, 2026-11-15), laid out the way most phone
+        // One screen, no scrolling at the default text size, laid out the way most phone
         // sign-in screens are: a slim top bar (server settings left, language right), the logo block, the form
         // card, and the one alternative ("Have a 6-digit code?") right under the button it replaces. Free space
         // goes above and below the group (more below, so it sits a little above centre). Scrolls with the
@@ -198,7 +198,7 @@ private struct PasswordForm: View {
                 Text(model.t("Sign in", "साइन इन करें"))
                     .font(.title2.bold())
                     .foregroundStyle(VM.ink)
-                // Patients and their family contacts (caregivers, API.md C1) both sign in here.
+                // Patients and their family contacts (caregivers, docs/mobile-api.md) both sign in here.
                 Text(model.t("Use your VoiceMitra website username and password. Family members too.",
                              "VoiceMitra वेबसाइट वाला यूज़रनेम और पासवर्ड डालें। परिवार वाले भी।"))
                     .font(.callout)
@@ -267,8 +267,8 @@ private struct PasswordForm: View {
         } catch let e as APIError where e.status == 401 {
             error = model.t("Wrong username or password. Please try again.", "यूज़रनेम या पासवर्ड गलत है। कृपया फिर कोशिश करें।")
         } catch let e as APIError where e.status == 403 && e.detail == "family_login" {
-            // Right password, but this server doesn't let family logins into the app yet (since C1 it does;
-            // kept as a fallback, API.md): say where to use it.
+            // Right password, but an older server that doesn't let family logins into the app
+            // (docs/mobile-api.md): say where to use it.
             error = model.t("This family login doesn't work in the app on this server yet. Please use the website: voicemitra.apoorvm.com.",
                             "यह परिवार वालों का लॉगिन इस सर्वर पर अभी ऐप में नहीं चलता। कृपया वेबसाइट इस्तेमाल करें: voicemitra.apoorvm.com।")
         } catch let e as APIError where e.status == 403 && e.detail == "staff_login" {

@@ -3,7 +3,7 @@
 Two ways in:
 - the website: a `vm_session` cookie, set by `POST /api/auth/session` (the browser reaches the API through
   the website's own `/api/*`, so the cookie belongs to the website's host);
-- the phone apps: their `X-Device-Token` header (mobile/API.md), which makes them the patient they belong to,
+- the phone apps: their `X-Device-Token` header (docs/mobile-api.md), which makes them the patient they belong to,
   or -- a phone a family contact signed in on -- that caregiver.
 
 Every route declares one of the rules below as a dependency (`tests/test_access.py` fails for a route that

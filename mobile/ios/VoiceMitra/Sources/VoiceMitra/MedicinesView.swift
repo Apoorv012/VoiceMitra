@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Medicines tab (the web's /patients/[id]/medicines). Two kinds: the doctor's prescription (entered by the
-/// clinic, read-only here) and the patient's own medicines, which they add, change and remove (API.md "Own
+/// clinic, read-only here) and the patient's own medicines, which they add, change and remove (docs/mobile-api.md "Own
 /// medicines"). Plus allergies, and finished medicines.
 struct MedicinesView: View {
     @Environment(AppModel.self) private var model

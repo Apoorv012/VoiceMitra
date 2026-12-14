@@ -3,8 +3,8 @@
     python -m backend.create_staff <username>           # a new staff login
     python -m backend.create_staff <username> --reset   # a new password for an existing one
 
-Writes to the database in `.env` (MONGODB_URI / MONGODB_DB_NAME) -- on this PC that is the cloud (Atlas)
-database, so a login made here works on the live website. Staff see and change everything.
+Writes to the database in `.env` (MONGODB_URI / MONGODB_DB_NAME); pointed at the production database, it makes a
+login for the live website. Staff see and change everything.
 """
 
 from __future__ import annotations

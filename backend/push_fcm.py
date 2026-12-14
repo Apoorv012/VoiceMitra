@@ -1,5 +1,5 @@
 """Ring the patient's Android phones when a voice call starts, and tell their family contact's Android
-phones about a new alert (mobile/API.md, "Push" and "Caregivers in the apps").
+phones about a new alert (docs/mobile-api.md, "Push" and "Caregivers in the apps").
 
 An FCM *data* message at high priority wakes the app even when the phone is locked; the app shows its
 full-screen call screen and, on answer, asks `GET /api/patients/{id}/voice-call` how to join. An `alert`

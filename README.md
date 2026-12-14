@@ -1,104 +1,85 @@
 # VoiceMitra
 
-Voice-first medicine-adherence agent.
+**A voice companion that calls to check medicines were taken, listens to how the patient feels, and tells the family when
+something is wrong.** It speaks Hindi, Hinglish and English.
 
-Two programs, one repo:
+[Website](https://voicemitra.apoorvm.com) · [Run it yourself](docs/development.md) · [Give feedback](https://github.com/Apoorv012/VoiceMitra/issues/new/choose)
 
-- **API + agent** (`backend/`, `core/`, `domains/`) — FastAPI, MongoDB, Pipecat voice agent. Serves JSON and
-  WebSockets only, no HTML.
-- **Web app** (`web/`) — Next.js (React, TypeScript). The patient app (installable, Hindi/English), the doctor
-  screens and the operator screens. It talks to the API over `/api/*` and live WebSockets.
+![Four phone screens: an incoming VoiceMitra call, the conversation during a call, the patient's medicines for today, and a family member's page with an urgent alert](docs/images/phones.png)
 
-## Run everything
+*All people and health details in the screenshots and sample data are made up.*
 
-1. One-time setup:
-   ```
-   python -m venv .venv
-   .venv\Scripts\activate        # (or `source .venv/bin/activate` on macOS/Linux)
-   pip install -r requirements.txt
-   ```
-   Copy `.env.example` to `.env` and fill in `SARVAM_API_KEY` (or `GEMINI_API_KEY` + `LLM_PROVIDER=gemini`) and the
-   `LIVEKIT_*` values for voice calls (a free project at https://cloud.livekit.io). Have MongoDB running on
-   `localhost:27017`. Node 20+ is needed for the web app.
-2. Install the runner (and the web app's packages) once: `npm install` in the repo root.
-3. Start everything with one command, in one terminal. The API (:8000), the web app (:3000) and the HTTPS
-   tunnel run together with colour-coded `[api]` `[web]` `[tunnel]` logs, and **Ctrl+C stops all of it**:
+## What it does
 
-   | Command | What it does |
-   |---|---|
-   | `npm run dev` | your real database; the web app is **built and served** (fast pages, and the installable app works) |
-   | `npm run demo` | the same on the demo database (below) |
-   | `npm run dev:local` | the same as `dev` without the tunnel |
-   | `npm run dev:hot`, `npm run demo:hot` | the web app with **hot reload** instead: use while editing the frontend |
+**For patients**
+- Rings the phone like a normal call and asks about the medicines that are due, in everyday language.
+- Understands "I'll take it later" and calls back at that time.
+- Shows today's medicines and past check-ins. Patients can add medicines they take on their own.
 
-   The built app is the default because hot reload (`next dev`) compiles pages on demand and is slow to load.
-   Flags go after npm's `--`, e.g. `npm run dev -- --hot` (or set `HOT=1`); `-- --rebuild` forces a rebuild.
-   The build is skipped when no web source file has changed since the last one, so restarting is quick. The API
-   always reloads when you change backend code. The tunnel also starts only if `cloudflared` is installed;
-   otherwise you just get no phone URL. Open
-   http://localhost:3000, or on a phone `https://test-voicemitra.apoorvm.com` (see "Phone and install").
-   If a port is already taken (a server left over from earlier), it tells you and stops instead of starting a
-   second one.
+**For families**
+- Sends an alert when the patient feels unwell or can't be reached, marked urgent for warning signs such as chest pain.
+- Shows today's doses and the week at a glance.
 
-The homepage (`/`) introduces VoiceMitra and has a contact form; **Log in** opens `/login`, a username + password
-sign-in. Nobody signs up: staff logins come from a script, and staff set each patient's and family contact's login
-on the patient's page (operator → patient → "Sign-in logins"). Patients use the same login in the phone apps;
-families and staff use the website only. Who may see what is in `backend/access.py`.
+**For clinics**
+- Shows who needs attention, with doses, symptoms and the transcript of every call.
+- Reads a photo of a prescription into a draft for staff to check.
+- For hospitals, an on-call doctor can join the same call. Available on request.
 
-Make yourself a staff login (prints a generated password once; `--reset` gives a new one). It writes to the database
-in `.env`, which on this PC is the cloud one, so the login also works on the live website:
+![The staff view of one patient: allergies, adherence, the latest symptom score, the family contact, and every dose over two weeks](docs/images/staff.png)
 
-```bash
-.venv/Scripts/python -m backend.create_staff <username>
+## Try it
+
+- **On the web:** [voicemitra.apoorvm.com](https://voicemitra.apoorvm.com). Accounts are set up for you, so ask for access on the site.
+- **On your computer:** [run it with sample data](docs/development.md#try-it-with-sample-data): five fictional patients with two weeks
+  of history.
+- **On a phone:** build the [Android app](mobile/android/README.md), which rings even when locked, or the
+  [iPhone app](mobile/ios/README.md), which rings while it is open.
+
+## How it works
+
+```mermaid
+flowchart LR
+  patient["Patient<br/>phone app or browser"] <-- "live audio" --> room["LiveKit room"]
+  room <--> agent
+  subgraph api["API server (FastAPI)"]
+    agent["Voice agent<br/>policy · tools · guardrails"]
+    records["Records, timers, alerts"]
+    agent <--> records
+  end
+  agent <--> ai["Sarvam speech,<br/>Sarvam or Gemini LLM"]
+  records <--> db[("MongoDB")]
+  records -- "alerts" --> family["Family"]
+  records <--> staff["Clinic staff"]
 ```
 
-## Data
+The language model writes the sentences, but it doesn't make the rules. Each call follows fixed steps, everything saved goes through
+checked tools, and safety rules run on every turn: the agent must not diagnose, change a dose or give medical advice, and a warning
+sign it recognises raises an alert whatever the model decides. [More about the architecture](docs/architecture.md).
 
-- `python -m backend.seed` — one demo patient, doctor and prescription. **Wipes** the database it points at.
-- `MONGODB_DB_NAME=voicemitra_demo python -m backend.seed_demo` — five patients with two weeks of history, a
-  resolved emergency and transcripts, for demos and for seeing every screen state. It prints sign-in logins
-  (staff `demo`, each patient and family contact) with fresh passwords every run. Refuses to run against the
-  default `voicemitra` database. It is a separate database on the same local MongoDB, so it never touches your
-  real test calls; start the stack on it with `npm run demo`.
+| | |
+|---|---|
+| **Agent and API** | Python, FastAPI, Pipecat, MongoDB |
+| **Website** | Next.js, React, TypeScript |
+| **Phone apps** | Kotlin with Jetpack Compose, SwiftUI |
+| **Voice** | Sarvam speech-to-text and text-to-speech, LiveKit |
 
-## Phone and install
+## Documentation
 
-Phone browsers only allow the microphone on HTTPS, so voice calls need the tunnel. One public hostname serves both
-programs: Cloudflare Tunnel sends `/api`, `/ws` and `/health` to :8000 and everything else to :3000 (config in
-`%USERPROFILE%\.cloudflared\config.yml`; install with `winget install Cloudflare.cloudflared`, then
-`cloudflared tunnel login`, `tunnel create voicemitra-test`, `tunnel route dns voicemitra-test <hostname>`).
-The URL is public (everything behind it needs a sign-in), so still close the tunnel window when you're not testing.
+- [Development](docs/development.md): run it, test it, change it
+- [Architecture](docs/architecture.md): how the parts fit, and the safety rules
+- [Deployment](docs/deployment.md): host it from scratch
+- [Mobile API](docs/mobile-api.md): what the phone apps call
 
-On the phone, "Me → Install" (Android) or Share → Add to Home Screen (iPhone) puts it on the home screen. The
-service worker only runs in the built app (the default), not with `--hot`; hot mode also removes any worker left
-from an earlier run so it can't serve stale files.
+## Feedback
 
-## Changing the API
+Found a problem, or have an idea? [Open an issue](https://github.com/Apoorv012/VoiceMitra/issues/new/choose), or write to us through the
+[website](https://voicemitra.apoorvm.com/#contact). Please don't include real health information. To report a security problem, see
+[SECURITY.md](SECURITY.md).
 
-The web app's TypeScript types are generated from the API's schema, so after changing a response model in
-`backend/views.py`:
+## Please note
 
-```
-python -m backend.dump_openapi      # writes web/openapi.json
-cd web && npm run gen:api           # regenerates web/src/lib/api-schema.d.ts
-```
+VoiceMitra is not a medical device or an emergency service, and it doesn't replace a doctor. In an emergency in India, call **112**.
 
-CI checks this: the backend workflow fails if `web/openapi.json` doesn't match the API.
+## Licence
 
-## Tests
-
-```
-pytest                              # backend: schedule/adherence logic and the screen read-models
-cd web && npm run lint && npx tsc --noEmit
-```
-
-GitHub Actions runs the backend tests on every pull request and push to `main` (`.github/workflows/backend.yml`).
-
-## Deploying
-
-Backend on an Oracle Cloud ARM server (Docker, behind Caddy), database on MongoDB Atlas, web app on Vercel, deployed
-by GitHub Actions on push to `main`. Step-by-step setup: [`deploy/README.md`](deploy/README.md).
-
-## Chat-only agent (no audio, no web app)
-
-`python -m domains.med_adherence.bot <patient_id>` talks to the agent in the terminal.
+All rights reserved. You may read the code and run it to evaluate it; any other use needs permission. See [LICENSE](LICENSE).
