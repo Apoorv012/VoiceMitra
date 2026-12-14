@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { LangSwitch } from "@/components/LangSwitch";
 import { Loading } from "@/components/ui";
 import { ApiError } from "@/lib/api";
+import { useStartDemo } from "@/lib/demo";
 import { afterSignIn, signIn, useIdentity } from "@/lib/identity";
 import { useT, type MessageKey } from "@/lib/i18n";
 
@@ -16,6 +17,7 @@ function SignIn() {
   const next = useSearchParams().get("next");
   const { t } = useT();
   const ids = useId();
+  const demo = useStartDemo();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -103,10 +105,18 @@ function SignIn() {
       </form>
 
       <div className="card" style={{ marginTop: 16 }}>
-        <p className="ink-2" style={{ margin: "0 0 8px" }}>{t("signin_no_account")}</p>
-        <Link href="/#waitlist" className="btn secondary">
-          <Icon name="send" />{t("signin_early_access")}
-        </Link>
+        <p className="ink-2" style={{ margin: "0 0 12px" }}>{t("signin_no_account")}</p>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <button type="button" className="btn secondary" disabled={demo.busy} onClick={() => void demo.start()}>
+            <Icon name="mic" />{t(demo.busy ? "demo_opening" : "demo_try")}
+          </button>
+          <Link href="/#access" className="btn ghost">{t("signin_request_access")}</Link>
+        </div>
+        {demo.problem && (
+          <div className="callout crit" role="alert" style={{ marginTop: 12 }}>
+            <Icon name="alert" /><p>{t(demo.problem)}</p>
+          </div>
+        )}
       </div>
     </main>
   );

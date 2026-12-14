@@ -26,8 +26,8 @@ async def _patient_data(patient_id: str) -> views.PatientData:
 
 @router.get("/people", response_model=views.People, dependencies=[Depends(require_staff)])
 async def people() -> views.People:
-    """Everyone on file (staff only: the operator's pickers)."""
-    patients = [doc_to_model(Patient, d) async for d in patients_col().find()]
+    """Everyone on file (staff only: the operator's pickers), without the public demo's made-up patients."""
+    patients = [doc_to_model(Patient, d) async for d in patients_col().find({"demo_until": None})]
     doctors = [doc_to_model(Doctor, d) async for d in doctors_col().find()]
     names = {p.id: p.name for p in patients}
     # Only family contacts still linked from a patient, each shown with who they look after.

@@ -2,12 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
-import { CONTACT_EMAIL } from "./ContactForm";
+import { CONTACT_EMAIL } from "./contact";
 import s from "./landing.module.css";
 
-/** The homepage's one-field waitlist: an email and a button. Saved by POST /api/waitlist; operators see the list
- * on /operator/messages. The longer contact form further down is for demos and questions. */
-export function Waitlist() {
+/** "Request access" with just an email. Saved by POST /api/waitlist; operators see the list on
+ * /operator/messages. The longer contact form next to it is for demos and questions. */
+export function RequestAccess() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [joined, setJoined] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function Waitlist() {
     } catch (err) {
       setProblem(
         err instanceof ApiError && err.status === 422 ? "That doesn't look like an email address."
-          : err instanceof ApiError && err.status === 429 ? `Too many sign-ups right now. Try again in a few minutes, or email ${CONTACT_EMAIL}.`
+          : err instanceof ApiError && err.status === 429 ? `Too many requests right now. Try again in a few minutes, or email ${CONTACT_EMAIL}.`
             : `That didn't go through. Check your connection and try again, or email ${CONTACT_EMAIL}.`,
       );
     } finally {
@@ -37,37 +37,37 @@ export function Waitlist() {
 
   if (joined) {
     return (
-      <div className={s.wl} id="waitlist" role="status">
+      <div className={s.wl} id="access" role="status">
         <p className={s.wlDone}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m5 12.5 4.5 4.5L19 7.5" />
           </svg>
-          <span>You&apos;re on the list. We&apos;ll email <strong>{joined}</strong> when there&apos;s a spot.</span>
+          <span>Thank you. We&apos;ll write to <strong>{joined}</strong> to set up your account.</span>
         </p>
       </div>
     );
   }
 
   return (
-    <form className={s.wl} id="waitlist" onSubmit={submit}>
+    <form className={s.wl} id="access" onSubmit={submit}>
       <div className={s.wlRow}>
-        <label className={s.srOnly} htmlFor="waitlist-email">Email address</label>
+        <label className={s.srOnly} htmlFor="access-email">Email address</label>
         <input
-          className={s.wlInput} id="waitlist-email" name="email" type="email" required maxLength={200}
+          className={s.wlInput} id="access-email" name="email" type="email" required maxLength={200}
           autoComplete="email" inputMode="email" placeholder="you@example.com"
         />
-        <button type="submit" className={`${s.b} ${s.lg} ${s.dark}`} disabled={busy}>
-          {busy ? "Joining…" : "Join the waitlist"}
+        <button type="submit" className={`${s.b} ${s.dark}`} disabled={busy}>
+          {busy ? "Sending…" : "Request access"}
         </button>
       </div>
       {/* A person never sees or fills this; simple bots do, and the backend drops those sign-ups. */}
       <div className={s.hp} aria-hidden="true">
-        <label htmlFor="waitlist-website">Website</label>
-        <input id="waitlist-website" name="website" tabIndex={-1} autoComplete="off" />
+        <label htmlFor="access-website">Website</label>
+        <input id="access-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
       {problem
         ? <p className={s.wlProblem} role="alert">{problem}</p>
-        : <p className={s.wlNote}>Now in a small pilot. Just your email; we&apos;ll write when there&apos;s a spot for you.</p>}
+        : <p className={s.wlNote}>Only your email. We reply to set up your account.</p>}
     </form>
   );
 }

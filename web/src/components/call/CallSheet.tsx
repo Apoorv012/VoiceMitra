@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { switchDemoView, useIsDemo } from "@/lib/demo";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { initials } from "@/lib/format";
 import { useCall, type Phase } from "./CallProvider";
@@ -20,6 +21,7 @@ const STATUS: Partial<Record<Phase, MessageKey>> = {
 export function CallSheet() {
   const call = useCall();
   const { t } = useT();
+  const isDemo = useIsDemo();
   const [text, setText] = useState("");
   const log = useRef<HTMLDivElement>(null);
 
@@ -36,7 +38,7 @@ export function CallSheet() {
   const status =
     call.phase === "error"
       ? call.error
-      : t(STATUS[call.phase] ?? "call_connecting", { name: call.doctorName || "Doctor" });
+      : t(typing && call.phase === "live" ? "call_live_chat" : STATUS[call.phase] ?? "call_connecting", { name: call.doctorName || "Doctor" });
 
   return (
     <div className="sheet" role="dialog" aria-modal="true" aria-label={t("talk_title")}>
@@ -78,7 +80,17 @@ export function CallSheet() {
           </form>
         )}
         {call.phase === "ended" || call.phase === "error" ? (
-          <button type="button" className="btn secondary block xl" onClick={call.close}>{t("close")}</button>
+          <>
+            {isDemo && call.phase === "error" && call.kind === "voice" && (
+              <button type="button" className="btn block xl" onClick={() => void call.startChat()}>{t("demo_type")}</button>
+            )}
+            {isDemo && call.phase === "ended" && (
+              <button type="button" className="btn block xl" onClick={() => void switchDemoView("caregiver").catch(call.close)}>
+                <Icon name="heart" />{t("demo_see_family")}
+              </button>
+            )}
+            <button type="button" className="btn secondary block xl" onClick={call.close}>{t("close")}</button>
+          </>
         ) : (
           <button type="button" className="btn danger block xl" onClick={() => void call.end()}>
             <Icon name="phone-off" />{t("end_call")}

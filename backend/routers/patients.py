@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/patients", tags=["patients"], dependencies=[Depe
 
 @router.get("", response_model=list[Patient], response_model_by_alias=False)
 async def list_patients() -> list[Patient]:
-    docs = await patients_col().find().to_list(length=500)
+    docs = await patients_col().find({"demo_until": None}).to_list(length=500)
     return [doc_to_model(Patient, d) for d in docs]
 
 

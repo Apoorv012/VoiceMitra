@@ -3,12 +3,13 @@
 // The patient's call, for the whole patient app. It lives in the layout (not on a page) so a call keeps
 // going if the patient switches tabs. One provider handles both kinds of call the backend can start:
 //   voice -- a LiveKit room (the agent speaks; the patient's mic is published), with a live transcript
-//   chat  -- typed messages over the same socket (used when an operator starts a text call)
+//   chat  -- typed messages over the same socket (an operator's text call, or "Type instead" in the demo)
 // Events come from the backend's patient socket; nothing is polled.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Room } from "livekit-client";
 import { api, ApiError } from "@/lib/api";
+import { demoLimitKey } from "@/lib/demo";
 import type { ChatMessage, LogEntry, PatientEvent } from "@/lib/events";
 import { translate, useT } from "@/lib/i18n";
 import { useSocket } from "@/lib/ws";
@@ -26,6 +27,7 @@ type CallApi = {
   needsSoundTap: boolean;
   inCall: boolean;
   start: () => Promise<void>;
+  startChat: () => Promise<void>;
   end: () => Promise<void>;
   close: () => void;
   reopen: () => void;
@@ -188,6 +190,8 @@ export function CallProvider({ patientId, children }: { patientId: string; child
           if (e.escalation) applyEscalation(e.escalation);
           void joinVoice(e.voice.url, e.voice.token);
         } else if (e.call_id) {
+          // A call that was over before this page opened stays closed; its transcript is under History.
+          if (!e.active && callId.current !== e.call_id) return;
           if (callId.current !== e.call_id) {
             resetFor(e.call_id, "chat");
             setPhaseBoth("live");
@@ -230,10 +234,28 @@ export function CallProvider({ patientId, children }: { patientId: string; child
       await api(`/api/patients/${patientId}/voice-call`, { method: "POST" });
       // The backend now publishes `voice_call`; joining happens from that event.
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : translate(langRef.current, "talk_error"));
+      const limit = demoLimitKey(err, "voice");
+      setError(limit ? translate(langRef.current, limit)
+        : err instanceof ApiError ? err.message : translate(langRef.current, "talk_error"));
       setPhaseBoth("error");
     }
   }, [patientId, resetFor, setPhaseBoth]);
+
+  // The same call in writing. A voice call that couldn't start here (no microphone) may still be waiting for
+  // the patient, so it is ended first.
+  const startChat = useCallback(async () => {
+    leaveRoom();
+    resetFor(null, "chat");
+    setPhaseBoth("starting");
+    try {
+      await api(`/api/patients/${patientId}/call/end`, { method: "POST" });
+      await api(`/api/patients/${patientId}/call`, { method: "POST" });
+      // `call_started` and the first message arrive on the socket.
+    } catch (err) {
+      setError(translate(langRef.current, demoLimitKey(err, "chat") ?? "talk_error"));
+      setPhaseBoth("error");
+    }
+  }, [leaveRoom, patientId, resetFor, setPhaseBoth]);
 
   const end = useCallback(async () => {
     try {
@@ -246,7 +268,7 @@ export function CallProvider({ patientId, children }: { patientId: string; child
   const value: CallApi = {
     open, phase, kind, lines, doctorName, error, needsSoundTap,
     inCall: ACTIVE.includes(phase),
-    start, end,
+    start, startChat, end,
     close: () => {
       setOpen(false);
       if (!ACTIVE.includes(phaseRef.current)) {

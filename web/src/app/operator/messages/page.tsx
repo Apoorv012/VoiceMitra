@@ -9,13 +9,14 @@ import type { ContactMessage, ContactTopic, WaitlistEntry } from "@/lib/types";
 
 const TOPIC: Record<ContactTopic, string> = {
   demo: "Demo",
-  pilot: "Pilot",
+  pilot: "Clinic or hospital",
   family: "Family",
+  feedback: "Feedback",
   other: "Other",
 };
 
-/** Emails left on the homepage's one-field waitlist, newest first, with one button to copy them all. */
-function WaitlistCard() {
+/** Emails left with "Request access" on the homepage, newest first, with one button to copy them all. */
+function AccessRequestsCard() {
   const { data, error, mutate } = useApi<WaitlistEntry[]>("/api/waitlist", 60_000);
   const [copied, setCopied] = useState(false);
 
@@ -36,7 +37,7 @@ function WaitlistCard() {
     <>
       <div className="page-head" style={{ marginTop: 32 }}>
         <div>
-          <h2>Waitlist</h2>
+          <h2>Access requests</h2>
           <p className="ink-2">From the homepage, email only · {data.length === 1 ? "1 person" : `${data.length} people`}</p>
         </div>
         {data.length > 0 && (
@@ -46,7 +47,7 @@ function WaitlistCard() {
         )}
       </div>
       <div className="card flush">
-        {data.length === 0 ? <p className="empty">Nobody yet. Emails appear here when someone joins the waitlist.</p> : (
+        {data.length === 0 ? <p className="empty">Nobody yet. Emails appear here when someone requests access.</p> : (
           <ul className="list">
             {data.map((e) => (
               <li key={e.id}>
@@ -61,7 +62,7 @@ function WaitlistCard() {
   );
 }
 
-/** Messages sent from the homepage contact form, newest first, then the waitlist. */
+/** Messages from the homepage contact form and feedback from the apps, newest first, then access requests. */
 export default function Messages() {
   const { data, error, mutate } = useApi<ContactMessage[]>("/api/contact", 60_000);
   const [busy, setBusy] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export default function Messages() {
         <div>
           <h1>Messages</h1>
           <p className="ink-2">
-            From the homepage contact form · {open === 0 ? "all replied to" : `${open} waiting for a reply`}
+            From the homepage and feedback from inside the app · {open === 0 ? "all replied to" : `${open} waiting for a reply`}
           </p>
         </div>
       </div>
@@ -99,7 +100,7 @@ export default function Messages() {
       {problem && <div className="callout crit" role="alert"><Icon name="alert" /><p>{problem}</p></div>}
 
       <div className="card flush">
-        {data.length === 0 ? <p className="empty">No messages yet. They appear here when someone uses the contact form.</p> : (
+        {data.length === 0 ? <p className="empty">No messages yet. They appear here when someone writes to us or sends feedback.</p> : (
           <ul className="list">
             {data.map((m) => (
               <li key={m.id} style={{ alignItems: "flex-start", flexWrap: "wrap", opacity: m.handled ? 0.6 : 1 }}>
@@ -107,11 +108,12 @@ export default function Messages() {
                   <div className="row wrap" style={{ gap: 8 }}>
                     <strong>{m.name}</strong>
                     <span className="chip accent">{TOPIC[m.topic]}</span>
+                    {m.sender && <span className="chip">{m.sender}</span>}
                     {m.handled && <span className="chip good"><Icon name="check" />Replied</span>}
                     <span className="muted small">{ago(m.created_at)}</span>
                   </div>
                   <span className="small ink-2" style={{ overflowWrap: "anywhere" }}>
-                    <a href={`mailto:${m.email}`}>{m.email}</a>
+                    {m.email ? <a href={`mailto:${m.email}`}>{m.email}</a> : "No email left"}
                     {m.phone && <> · {m.phone}</>}
                     {m.organisation && <> · {m.organisation}</>}
                   </span>
@@ -126,7 +128,7 @@ export default function Messages() {
         )}
       </div>
 
-      <WaitlistCard />
+      <AccessRequestsCard />
     </>
   );
 }

@@ -699,7 +699,7 @@ def call_transcript(call: Call, patient: Patient) -> CallTranscript:
 
 async def operator_roster(in_call_ids: set[str], now: datetime | None = None) -> OperatorRoster:
     now = now or ins.now_local()
-    ids = [d["_id"] async for d in patients_col().find({}, {"_id": 1})]
+    ids = [d["_id"] async for d in patients_col().find({"demo_until": None}, {"_id": 1})]
     datas = [d for d in await asyncio.gather(*(load_patient(i) for i in ids)) if d is not None]
     rows = []
     for d in datas:

@@ -6,6 +6,7 @@ import { useCall } from "@/components/call/CallProvider";
 import { Icon } from "@/components/Icon";
 import { DayDot, Empty, ErrorState, Loading, SlotChip, WeekLegend } from "@/components/ui";
 import { useApi } from "@/lib/api";
+import { useIsDemo } from "@/lib/demo";
 import { dayLabel, fullDateToday, greetingKey, inWords, isToday, timeOf, weekdayOf, when } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import type { PatientHome } from "@/lib/types";
@@ -15,6 +16,7 @@ export default function Today() {
   const { data, error, mutate } = useApi<PatientHome>(`/api/app/patients/${id}/home`, 30_000);
   const { t, lang } = useT();
   const call = useCall();
+  const isDemo = useIsDemo();
 
   // A finished call has just logged doses and symptoms: show them without waiting for the next refresh.
   useEffect(() => {
@@ -53,6 +55,9 @@ export default function Today() {
           <button type="button" className="btn xl block" onClick={() => void call.start()} disabled={call.phase === "starting"}>
             <Icon name="phone" />{call.phase === "starting" ? t("talk_starting") : t("talk_btn")}
           </button>
+        )}
+        {isDemo && !call.inCall && (
+          <button type="button" className="btn ghost sm" onClick={() => void call.startChat()}>{t("demo_type")}</button>
         )}
         <p className="tiny muted">
           {data.last_checkin

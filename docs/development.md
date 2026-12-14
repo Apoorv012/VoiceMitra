@@ -120,3 +120,8 @@ A new route must declare who may call it ([`backend/access.py`](../backend/acces
 | `DOCTOR_FLOW_ENABLED` | off | Brings a doctor into the call instead of alerting the family. Change `web/src/lib/features.ts` with it. |
 | `FIREBASE_CREDENTIALS` | unset | Needed to ring Android phones |
 | `APP_TIMEZONE` | `Asia/Kolkata` | The time zone for dose times |
+| `DEMO_ENABLED` | on | "Try the demo" on the website. `false` refuses new demos. |
+| `DEMO_VISITORS_PER_HOUR` | 30 | New demo copies per hour, for everyone together |
+| `DEMO_CALL_MINUTES` | 5 | How long one demo voice call may last |
+| `DEMO_CALLS_PER_VISITOR`, `DEMO_CALLS_PER_DAY` | 2, 20 | Demo voice calls for one visitor, and for everyone in a day |
+| `DEMO_MESSAGES_PER_VISITOR`, `DEMO_MESSAGES_PER_DAY` | 40, 600 | Typed demo messages for one visitor, and for everyone in a day |

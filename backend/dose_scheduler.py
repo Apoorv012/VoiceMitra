@@ -56,7 +56,7 @@ async def start() -> None:
         log.warning("dose-time ringing is off (set DOSE_RINGING_ENABLED=true to ring patients at dose time)")
         return
     count = 0
-    async for doc in patients_col().find({"prescription_ids.0": {"$exists": True}}, {"_id": 1}):
+    async for doc in patients_col().find({"prescription_ids.0": {"$exists": True}, "demo_until": None}, {"_id": 1}):
         await arm(doc["_id"])
         count += 1
     log.warning("dose-time ringing is ON: armed %d patient(s)", count)
@@ -159,8 +159,8 @@ async def _retry(patient_id: str, at: datetime, dosage_ids: list[str]) -> None:
 
 async def _dosages(patient_id: str) -> list[Dosage]:
     patient = doc_to_model(Patient, await patients_col().find_one({"_id": patient_id}))
-    if patient is None or not patient.prescription_ids:
-        return []
+    if patient is None or not patient.prescription_ids or patient.demo_until:
+        return []  # demo patients aren't called at dose time
     return [
         m
         async for doc in prescriptions_col().find({"_id": {"$in": patient.prescription_ids}})

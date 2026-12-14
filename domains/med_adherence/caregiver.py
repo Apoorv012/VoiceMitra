@@ -65,16 +65,17 @@ async def notify_caregiver_of_escalation(context: CallContext, reason: str) -> d
     )
 
 
+def unwell_message(name: str, reason: str, *, urgent: bool) -> str:
+    if urgent:
+        return f"URGENT: {name} reported {reason} on their medicine call. Please check on them right away."
+    return f"{name} isn't feeling well: {reason} (from their medicine call)."
+
+
 async def notify_caregiver_unwell(context: CallContext, reason: str, *, urgent: bool) -> dict:
     """care_mode caregiver: the patient isn't well and no doctor takes the call. Uses the
     escalation trigger, so a caregiver who opted out of escalation alerts doesn't get these either."""
-    def message(name: str) -> str:
-        if urgent:
-            return (f"URGENT: {name} reported {reason} on today's medicine call. "
-                    "Please check on them right away.")
-        return f"{name} isn't feeling well: {reason} (from today's medicine call)."
-    return await _notify(context.patient_id, context.call_id, CaregiverNotifyOn.escalation, message,
-                         urgent=urgent)
+    return await _notify(context.patient_id, context.call_id, CaregiverNotifyOn.escalation,
+                         lambda name: unwell_message(name, reason, urgent=urgent), urgent=urgent)
 
 
 async def notify_caregiver_unreachable(patient_id: str, call_id: str) -> dict:

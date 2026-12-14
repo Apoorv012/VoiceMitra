@@ -5,6 +5,7 @@ import { useParams, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { CallProvider } from "@/components/call/CallProvider";
 import { CallSheet } from "@/components/call/CallSheet";
+import { DemoBar } from "@/components/DemoBar";
 import { Icon, type IconName } from "@/components/Icon";
 import { LangSwitch } from "@/components/LangSwitch";
 import { RequireSignIn } from "@/components/RequireSignIn";
@@ -36,6 +37,7 @@ export default function PatientLayout({ children }: { children: ReactNode }) {
           </span>
           <LangSwitch />
         </header>
+        <DemoBar />
         <main className="p-main">{children}</main>
         <nav className="tabbar" aria-label="Main">
           <div className="tabbar-inner">

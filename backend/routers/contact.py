@@ -1,9 +1,10 @@
-"""The contact form and the one-field waitlist on the public homepage, and the operator's inbox for both.
+"""The contact form and "Request access" on the public homepage, feedback from inside the app, and the
+operator's inbox for all of them.
 
-Anyone can send a message or join the waitlist (no sign-in), so both are guarded three ways: field lengths
+Anyone can send a message or request access (no sign-in; stored as the `waitlist`), so both are guarded three ways: field lengths
 are capped, a hidden "website" field catches simple bots (a person never fills it), and both pause after
-MAX_MESSAGES in WINDOW_SECONDS (one shared count). Nothing is emailed: operators read messages and the waitlist
-at /operator/messages (staff only). Joining the waitlist twice with the same address keeps one row.
+MAX_MESSAGES in WINDOW_SECONDS (one shared count, feedback included). Nothing is emailed: operators read
+everything at /operator/messages (staff only). Requesting access twice with the same address keeps one row.
 """
 
 from __future__ import annotations
@@ -16,9 +17,10 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from backend.access import require_staff
+from backend.access import Principal, require_staff, signed_in
 from backend.db import contact_messages_col, doc_to_model, model_to_doc, waitlist_col
-from backend.models import ContactMessage, ContactTopic, WaitlistEntry
+from backend.models import ContactMessage, ContactTopic, LoginRole, WaitlistEntry
+from backend.routers.auth import whoami
 
 router = APIRouter(tags=["contact"])
 
@@ -59,6 +61,27 @@ class ContactRequest(BaseModel):
         return (value or "").strip() or None
 
 
+class FeedbackRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    email: str | None = Field(default=None, max_length=200)  # only if they'd like an answer
+
+    @field_validator("message")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be blank")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if value and not EMAIL.match(value):
+            raise ValueError("not an email address")
+        return value or None
+
+
 class ContactReceipt(BaseModel):
     id: str
 
@@ -68,7 +91,8 @@ class ContactMessageView(BaseModel):
 
     id: str
     name: str
-    email: str
+    email: str | None
+    sender: str | None
     phone: str | None
     organisation: str | None
     topic: ContactTopic
@@ -121,6 +145,22 @@ async def send_message(body: ContactRequest) -> ContactReceipt:
     if not body.website:  # a bot filled the hidden field: answer as usual, keep nothing
         await contact_messages_col().insert_one(model_to_doc(message))
     return ContactReceipt(id=message.id)
+
+
+_SENDERS = {LoginRole.patient: "Patient", LoginRole.caregiver: "Family", LoginRole.staff: "Staff"}
+
+
+@router.post("/api/feedback", status_code=204, responses={429: {"description": "too many messages lately, paused"}})
+async def send_feedback(body: FeedbackRequest, p: Principal = Depends(signed_in)) -> None:
+    """From someone signed in, the demo included. Who sent it comes from their sign-in, not from the page."""
+    me = await whoami(p)
+    if me is None:
+        raise HTTPException(status_code=401, detail="sign in first")
+    _count_or_pause()
+    demo = me.demo_until is not None
+    message = ContactMessage(topic=ContactTopic.feedback, message=body.message, email=body.email,
+                             name="Demo visitor" if demo else me.name, sender="Demo" if demo else _SENDERS[me.role])
+    await contact_messages_col().insert_one(model_to_doc(message))
 
 
 @router.get("/api/contact", response_model=list[ContactMessageView], dependencies=[Depends(require_staff)])

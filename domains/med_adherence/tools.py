@@ -240,7 +240,8 @@ class AlertCaregiverArgs(BaseModel):
     args_model=AlertCaregiverArgs,
 )
 async def alert_caregiver(args: AlertCaregiverArgs, context: CallContext) -> dict:
-    urgent = args.seriousness >= _URGENT_AT_SERIOUSNESS
+    # A recognised red flag is always urgent (and so always ends with the 112 line), whatever score the model gave.
+    urgent = args.seriousness >= _URGENT_AT_SERIOUSNESS or context.mentioned_red_flag
     log = DailyLog(
         patient_id=context.patient_id,
         call_id=context.call_id,

@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * People
-         * @description Everyone on file (staff only: the operator's pickers).
+         * @description Everyone on file (staff only: the operator's pickers), without the public demo's made-up patients.
          */
         get: operations["people_api_app_people_get"];
         put?: never;
@@ -673,7 +673,7 @@ export interface paths {
         post: operations["start_session_api_auth_session_post"];
         /**
          * End Session
-         * @description Sign out (always succeeds, signed in or not).
+         * @description Sign out (always succeeds, signed in or not). Leaving the demo deletes its made-up patient too.
          */
         delete: operations["end_session_api_auth_session_delete"];
         options?: never;
@@ -692,6 +692,47 @@ export interface paths {
         get: operations["me_api_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Demo
+         * @description Make a patient for this visitor and sign them in as that patient. A visitor whose demo is still
+         *     running gets the same one back.
+         */
+        post: operations["start_demo_api_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/demo/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch Demo View
+         * @description See the same made-up patient as themself, or as their family does.
+         */
+        post: operations["switch_demo_view_api_auth_demo_view_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -733,6 +774,26 @@ export interface paths {
         put?: never;
         /** Send Message */
         post: operations["send_message_api_contact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Feedback
+         * @description From someone signed in, the demo included. Who sent it comes from their sign-in, not from the page.
+         */
+        post: operations["send_feedback_api_feedback_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1029,7 +1090,9 @@ export interface components {
             /** Name */
             name: string;
             /** Email */
-            email: string;
+            email: string | null;
+            /** Sender */
+            sender: string | null;
             /** Phone */
             phone: string | null;
             /** Organisation */
@@ -1071,7 +1134,7 @@ export interface components {
          * ContactTopic
          * @enum {string}
          */
-        ContactTopic: "demo" | "pilot" | "family" | "other";
+        ContactTopic: "demo" | "pilot" | "family" | "feedback" | "other";
         /** CreatePatientRequest */
         CreatePatientRequest: {
             /** Name */
@@ -1105,6 +1168,14 @@ export interface components {
             due: number;
             /** Slots */
             slots: components["schemas"]["SlotView"][];
+        };
+        /** DemoView */
+        DemoView: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "patient" | "caregiver";
         };
         /** DeviceInfo */
         DeviceInfo: {
@@ -1310,6 +1381,13 @@ export interface components {
             /** Recent Logs */
             recent_logs: components["schemas"]["LogView"][];
         };
+        /** FeedbackRequest */
+        FeedbackRequest: {
+            /** Message */
+            message: string;
+            /** Email */
+            email?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1382,6 +1460,7 @@ export interface components {
         /**
          * Me
          * @description Who is signed in. `patient_id`: the patient's own id, or (a caregiver) the patient they look after.
+         *     `demo_until`: only for a visitor of the public demo, when their made-up patient is deleted.
          */
         Me: {
             role: components["schemas"]["LoginRole"];
@@ -1391,6 +1470,8 @@ export interface components {
             name: string;
             /** Patient Id */
             patient_id?: string | null;
+            /** Demo Until */
+            demo_until?: string | null;
         };
         /**
          * MedicineStatus
@@ -1523,6 +1604,8 @@ export interface components {
             daily_log_ids?: string[];
             /** Call Ids */
             call_ids?: string[];
+            /** Demo Until */
+            demo_until?: string | null;
         };
         /** PatientClinical */
         PatientClinical: {
@@ -2640,6 +2723,13 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description demo only: no messages left */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     end_patient_call_api_patients__patient_id__call_end_post: {
@@ -2730,6 +2820,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description demo only: no voice calls left */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3426,6 +3523,87 @@ export interface operations {
             };
         };
     };
+    start_demo_api_auth_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description the demo is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description already signed in with a real account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description too many demos started this hour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    switch_demo_view_api_auth_demo_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoView"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description only in the demo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ws_ticket_api_auth_ws_ticket_post: {
         parameters: {
             query?: never;
@@ -3487,6 +3665,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ContactReceipt"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description too many messages lately, paused */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_feedback_api_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

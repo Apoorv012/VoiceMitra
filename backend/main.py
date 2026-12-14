@@ -11,7 +11,7 @@ load_dotenv()
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from backend import dose_scheduler, escalations
+from backend import demo, dose_scheduler, escalations
 from backend.db import ensure_indexes, get_db
 from backend.live_calls import rearm_pending_reminders
 from backend.routers import app_api, calls, caregivers, contact, devices, doctors, live, medicines, patients
@@ -25,7 +25,9 @@ async def lifespan(app: FastAPI):
     await escalations.abandon_stale()
     await rearm_pending_reminders()
     await dose_scheduler.start()  # off unless DOSE_RINGING_ENABLED
+    demo_cleanup = asyncio.create_task(demo.cleanup_loop())
     yield
+    demo_cleanup.cancel()
     dose_scheduler.stop()
 
 

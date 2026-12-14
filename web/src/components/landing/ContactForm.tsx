@@ -1,15 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { ContactTopic } from "@/lib/types";
+import { CONTACT_EMAIL } from "./contact";
 import s from "./landing.module.css";
-
-export const CONTACT_EMAIL = "apoorvmittal125@gmail.com";
 
 const TOPICS: { value: ContactTopic; label: string; hint: string }[] = [
   { value: "demo", label: "Book a demo", hint: "When suits you, and what you'd like to see." },
-  { value: "pilot", label: "Join the pilot", hint: "Early access for your clinic or your family: who it's for, roughly how many patients, and which languages." },
+  { value: "pilot", label: "Clinic or hospital", hint: "Roughly how many patients, and which languages they speak." },
   { value: "family", label: "Set up for family", hint: "Who it's for, and what medicines they take." },
   { value: "other", label: "Something else", hint: "How can we help?" },
 ];
@@ -159,7 +159,7 @@ export function ContactForm() {
       {problem && <p className={s.problem} role="alert">{problem}</p>}
 
       <div className={s.formFoot}>
-        <p className={s.fine}>We only use these details to reply to you.</p>
+        <p className={s.fine}>We only use these details to reply to you. <Link href="/privacy">Privacy</Link></p>
         <button type="submit" className={`${s.b} ${s.lg} ${s.dark}`} disabled={busy}>
           {busy ? "Sending…" : "Send message"}
         </button>

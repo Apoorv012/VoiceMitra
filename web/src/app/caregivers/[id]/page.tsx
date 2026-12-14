@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { SendFeedback } from "@/components/SendFeedback";
 import { DayDot, Empty, ErrorState, Loading, SlotChip, WeekLegend } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
 import type { CaregiverEvent } from "@/lib/events";
@@ -168,6 +169,8 @@ export default function CaregiverPage() {
           <p className="ink-2">{data.how_doing.summary}</p>
         </section>
       )}
+
+      <SendFeedback />
 
       <button
         type="button" className="btn ghost sm" style={{ alignSelf: "center" }}

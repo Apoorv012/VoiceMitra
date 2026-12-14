@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 
-from backend import family_feed, push_fcm
+from backend import demo, family_feed, push_fcm
 from backend.db import reminders_col
 from backend.livekit_client import create_call_room as create_livekit_room
 from backend.models import Reminder, ReminderStatus
@@ -27,7 +27,7 @@ from domains.med_adherence.caregiver import notify_caregiver_unreachable
 from domains.med_adherence.bot import PatientNotReady, create_call_session, run_call_session, run_voice_call
 
 __all__ = [
-    "LiveCall", "PatientNotReady", "VoiceCall", "start_voice_call", "get_voice_call", "finish_voice_call", "active_patient_ids", "end_call", "finish_call", "get_live_call",
+    "LiveCall", "PatientNotReady", "forget", "VoiceCall", "start_voice_call", "get_voice_call", "finish_voice_call", "active_patient_ids", "end_call", "finish_call", "get_live_call",
     "publish_operator", "publish_patient", "rearm_pending_reminders", "set_escalation_state",
     "snapshot_patient", "start_call", "subscribe_operator", "subscribe_patient",
     "unsubscribe_operator", "unsubscribe_patient",
@@ -212,6 +212,8 @@ async def start_call(
     if existing is not None and existing.active:
         return existing
 
+    if await demo.until(patient_id) is not None:
+        await demo.take_message(patient_id)  # the agent's opening line
     session = await create_call_session(
         patient_id, slot_at=slot_at, dosage_ids=dosage_ids, on_reminder_created=arm_reminder,
     )
@@ -279,12 +281,18 @@ async def start_voice_call(
 ) -> VoiceCall:
     """Put the patient and the agent in a LiveKit room: the agent joins now (in-process), the
     patient's page joins with the token it is sent, and their phones are rung (except
-    `skip_device_id`, the phone that started this call itself)."""
+    `skip_device_id`, the phone that started this call itself).
+
+    Every voice call starts here, so this is also where a demo visitor's calls are counted
+    (raises demo.LimitReached) and given their time limit."""
     existing = _voice_calls.get(patient_id)
     if existing is not None:
         return existing
     if (chat := _live_calls.get(patient_id)) is not None and chat.active:
         raise PatientNotReady("patient is already in a chat call")
+    is_demo = await demo.until(patient_id) is not None
+    if is_demo:
+        await demo.take_call(patient_id)
     session = await create_call_session(
         patient_id, slot_at=slot_at, dosage_ids=dosage_ids, on_reminder_created=arm_reminder,
     )
@@ -297,6 +305,8 @@ async def start_voice_call(
     session.context.on_log_entry = lambda entry: add_voice_entry(patient_id, entry)
     voice.task = asyncio.create_task(_run_voice(patient_id, session, voice))
     _voice_calls[patient_id] = voice
+    if is_demo:  # cancelling hangs up, the same as the operator's End call
+        asyncio.get_running_loop().call_later(demo.call_seconds(), voice.task.cancel)
     publish_patient(patient_id, _voice_event(voice))
     publish_operator({"type": "call_started", "patient_id": patient_id})
     push_fcm.spawn(push_fcm.ring(patient_id, call_id, skip_device_id=skip_device_id), f"ring {call_id}")
@@ -364,6 +374,17 @@ async def end_call(patient_id: str) -> None:
         live.transport.hang_up()
 
 
+async def forget(patient_id: str) -> None:
+    """The patient is being deleted (a finished demo): hang up, wait until nothing is written about them
+    any more, and drop what is kept in memory."""
+    voice, live = _voice_calls.get(patient_id), _live_calls.get(patient_id)
+    tasks = [call.task for call in (voice, live) if call is not None and call.task is not None]
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    _live_calls.pop(patient_id, None)
+
+
 # --- reminders -----------------------------------------------------------------------------
 
 def arm_reminder(reminder: Reminder) -> None:
@@ -390,6 +411,8 @@ async def _fire_reminder(reminder: Reminder, delay: float) -> None:
         await reminders_col().update_one(
             {"_id": reminder.id}, {"$set": {"status": ReminderStatus.fired.value}}
         )
+    except (PatientNotReady, demo.LimitReached) as e:
+        log.info("reminder %s not fired: %s", reminder.id, e)
     except Exception:
         log.exception("reminder %s could not be fired", reminder.id)
 

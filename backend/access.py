@@ -62,19 +62,27 @@ def cookie_secure() -> bool:
 # --- website sessions -----------------------------------------------------------------------
 
 async def create_session(login: Login) -> tuple[str, int]:
-    """A new session for `login`: (the cookie's secret value, its lifetime in seconds). Only the hash is stored."""
+    """A new session for `login`: (the cookie's secret value, its lifetime in seconds)."""
+    return await open_session(login.role, login.id, timedelta(days=SESSION_DAYS[login.role]))
+
+
+async def open_session(role: LoginRole, subject_id: str, lifetime: timedelta) -> tuple[str, int]:
+    """Like create_session, for someone who has no login (the demo). Only the hash of the token is stored."""
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
-    lifetime = timedelta(days=SESSION_DAYS[login.role])
     await web_sessions_col().insert_one({
-        "_id": token_hash(token), "role": login.role.value, "subject_id": login.id,
+        "_id": token_hash(token), "role": role.value, "subject_id": subject_id,
         "created_at": now, "expires_at": now + lifetime,  # real dates: `expires_at` drives the TTL index
     })
     return token, int(lifetime.total_seconds())
 
 
 async def end_session(token: str) -> None:
-    await web_sessions_col().delete_one({"_id": token_hash(token)})
+    await end_session_hash(token_hash(token))
+
+
+async def end_session_hash(session_hash: str) -> None:
+    await web_sessions_col().delete_one({"_id": session_hash})
 
 
 async def _session_principal(token: str) -> Principal | None:

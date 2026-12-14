@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "VoiceMitra",
     short_name: "VoiceMitra",
-    description: "Your medicine companion: gentle daily check-ins by voice, with your doctor one call away.",
+    description: "Your medicine companion: a friendly daily call about your medicines and how you feel.",
     start_url: "/login", // the installed app skips the homepage: /login sends a known person straight home
     scope: "/",
     display: "standalone",

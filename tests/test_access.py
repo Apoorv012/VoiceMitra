@@ -22,6 +22,7 @@ PUBLIC = {
     ("POST", "/api/waitlist"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/session"),
+    ("POST", "/api/auth/demo"),
     ("DELETE", "/api/auth/session"),
     ("POST", "/api/devices/pair"),
     ("GET", "/api/devices/{device_id}"),
@@ -152,7 +153,7 @@ async def test_website_sign_in_and_out(mongo, client, anon_client):
 
     res = await anon_client.post("/api/auth/session", json={"username": " SUNITA ", "password": "secret12"})
     assert res.status_code == 200
-    assert res.json() == {"role": "patient", "id": a.id, "name": "Sunita", "patient_id": a.id}
+    assert res.json() == {"role": "patient", "id": a.id, "name": "Sunita", "patient_id": a.id, "demo_until": None}
     cookie = res.headers["set-cookie"].lower()
     for flag in ("httponly", "secure", "samesite=lax", "path=/", "max-age=2592000"):
         assert flag in cookie, flag
@@ -173,7 +174,8 @@ async def test_caregiver_and_staff_sign_in(mongo, client, anon_client):
                              json={"username": "rahul", "password": "family12"})).status_code == 204
     assert (await client.get(f"/api/caregivers/{carer.id}/login")).json() == {"username": "rahul"}
     res = await anon_client.post("/api/auth/session", json={"username": "rahul", "password": "family12"})
-    assert res.json() == {"role": "caregiver", "id": carer.id, "name": "Sunita's son", "patient_id": a.id}
+    assert res.json() == {"role": "caregiver", "id": carer.id, "name": "Sunita's son", "patient_id": a.id,
+                          "demo_until": None}
 
     # Usernames are unique across patients, caregivers and staff.
     taken = await client.put(f"/api/patients/{a.id}/login", json={"username": "RAHUL", "password": "secret12"})

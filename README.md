@@ -3,7 +3,7 @@
 **A voice companion that calls to check medicines were taken, listens to how the patient feels, and tells the family when
 something is wrong.** It speaks Hindi, Hinglish and English.
 
-[Website](https://voicemitra.apoorvm.com) · [Run it yourself](docs/development.md) · [Give feedback](https://github.com/Apoorv012/VoiceMitra/issues/new/choose)
+[Website](https://voicemitra.apoorvm.com) · [Run it yourself](docs/development.md) · [Give feedback](https://github.com/Apoorv012/VoiceMitra/issues/new/choose) · [Privacy](https://voicemitra.apoorvm.com/privacy)
 
 ![Four phone screens: an incoming VoiceMitra call, the conversation during a call, the patient's medicines for today, and a family member's page with an urgent alert](docs/images/phones.png)
 
@@ -29,7 +29,9 @@ something is wrong.** It speaks Hindi, Hinglish and English.
 
 ## Try it
 
-- **On the web:** [voicemitra.apoorvm.com](https://voicemitra.apoorvm.com). Accounts are set up for you, so ask for access on the site.
+- **On the web:** press **Try the demo** on [voicemitra.apoorvm.com](https://voicemitra.apoorvm.com). You get your own made-up patient: talk or
+  type to the agent, say your chest hurts, then see what the family sees. No sign-up, and it's deleted after two hours. To use
+  VoiceMitra for real people, request access on the site.
 - **On your computer:** [run it with sample data](docs/development.md#try-it-with-sample-data): five fictional patients with two weeks
   of history.
 - **On a phone:** build the [Android app](mobile/android/README.md), which rings even when locked, or the
@@ -73,7 +75,7 @@ sign it recognises raises an alert whatever the model decides. [More about the a
 ## Feedback
 
 Found a problem, or have an idea? [Open an issue](https://github.com/Apoorv012/VoiceMitra/issues/new/choose), or write to us through the
-[website](https://voicemitra.apoorvm.com/#contact). Please don't include real health information. To report a security problem, see
+[website](https://voicemitra.apoorvm.com/#contact), or with **Send feedback** once signed in or in the demo. Please don't include real health information. To report a security problem, see
 [SECURITY.md](SECURITY.md).
 
 ## Please note

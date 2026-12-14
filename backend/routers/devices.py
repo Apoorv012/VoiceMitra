@@ -69,8 +69,11 @@ class PairingCodeOut(BaseModel):
 @router.post("/api/patients/{patient_id}/pairing-code", response_model=PairingCodeOut,
              dependencies=[Depends(require_patient)])
 async def create_pairing_code(patient_id: str) -> PairingCodeOut:
-    if await patients_col().find_one({"_id": patient_id}, {"_id": 1}) is None:
+    patient = await patients_col().find_one({"_id": patient_id}, {"demo_until": 1})
+    if patient is None:
         raise HTTPException(status_code=404, detail="patient not found")
+    if patient.get("demo_until"):
+        raise HTTPException(status_code=403, detail="not available in the demo")
     now = datetime.utcnow()
     # One live code per patient: asking again replaces the one on screen.
     await pairing_codes_col().update_many({"patient_id": patient_id, "used": False}, {"$set": {"used": True}})

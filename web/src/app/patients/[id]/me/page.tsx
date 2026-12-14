@@ -6,7 +6,9 @@ import { PhoneLogin } from "@/components/PhoneLogin";
 import { Icon } from "@/components/Icon";
 import { LangSwitch } from "@/components/LangSwitch";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
+import { SendFeedback } from "@/components/SendFeedback";
 import { useApi } from "@/lib/api";
+import { useIsDemo } from "@/lib/demo";
 import { signOut } from "@/lib/identity";
 import { useT } from "@/lib/i18n";
 import { useInstall } from "@/lib/install";
@@ -16,6 +18,7 @@ export default function Me() {
   const { id } = useParams<{ id: string }>();
   const { t } = useT();
   const install = useInstall();
+  const isDemo = useIsDemo();
   const { data, error, mutate } = useApi<PatientHome>(`/api/app/patients/${id}/home`, 0);
 
   if (error && !data) return <ErrorState onRetry={() => mutate()} />;
@@ -59,10 +62,13 @@ export default function Me() {
         </ul>
       </section>
 
-      <PhoneLogin patientId={id} />
-      <ConnectPhone patientId={id} />
+      {/* A demo patient can't have a login or a phone of their own. */}
+      {!isDemo && <PhoneLogin patientId={id} />}
+      {!isDemo && <ConnectPhone patientId={id} />}
 
-      {!install.installed && (install.canPrompt || install.showIosSteps) && (
+      <SendFeedback />
+
+      {!isDemo && !install.installed && (install.canPrompt || install.showIosSteps) && (
         <section className="card">
           <div className="row top">
             <Icon name="phone" className="lg" />

@@ -11,7 +11,7 @@
           "app"
         ],
         "summary": "People",
-        "description": "Everyone on file (staff only: the operator's pickers).",
+        "description": "Everyone on file (staff only: the operator's pickers), without the public demo's made-up patients.",
         "operationId": "people_api_app_people_get",
         "responses": {
           "200": {
@@ -1049,6 +1049,9 @@
           "204": {
             "description": "Successful Response"
           },
+          "429": {
+            "description": "demo only: no messages left"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1135,6 +1138,9 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "429": {
+            "description": "demo only: no voice calls left"
           },
           "422": {
             "description": "Validation Error",
@@ -2014,7 +2020,7 @@
           "auth"
         ],
         "summary": "End Session",
-        "description": "Sign out (always succeeds, signed in or not).",
+        "description": "Sign out (always succeeds, signed in or not). Leaving the demo deletes its made-up patient too.",
         "operationId": "end_session_api_auth_session_delete",
         "responses": {
           "204": {
@@ -2043,6 +2049,82 @@
           },
           "401": {
             "description": "not signed in"
+          }
+        }
+      }
+    },
+    "/api/auth/demo": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Start Demo",
+        "description": "Make a patient for this visitor and sign them in as that patient. A visitor whose demo is still\nrunning gets the same one back.",
+        "operationId": "start_demo_api_auth_demo_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "the demo is switched off"
+          },
+          "409": {
+            "description": "already signed in with a real account"
+          },
+          "429": {
+            "description": "too many demos started this hour"
+          }
+        }
+      }
+    },
+    "/api/auth/demo/view": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Switch Demo View",
+        "description": "See the same made-up patient as themself, or as their family does.",
+        "operationId": "switch_demo_view_api_auth_demo_view_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "only in the demo"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -2120,6 +2202,44 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "too many messages lately, paused"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feedback": {
+      "post": {
+        "tags": [
+          "contact"
+        ],
+        "summary": "Send Feedback",
+        "description": "From someone signed in, the demo included. Who sent it comes from their sign-in, not from the page.",
+        "operationId": "send_feedback_api_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "429": {
             "description": "too many messages lately, paused"
@@ -2978,8 +3098,26 @@
             "title": "Name"
           },
           "email": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Email"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
           },
           "phone": {
             "anyOf": [
@@ -3025,6 +3163,7 @@
           "id",
           "name",
           "email",
+          "sender",
           "phone",
           "organisation",
           "topic",
@@ -3123,6 +3262,7 @@
           "demo",
           "pilot",
           "family",
+          "feedback",
           "other"
         ],
         "title": "ContactTopic"
@@ -3232,6 +3372,23 @@
           "slots"
         ],
         "title": "DayView"
+      },
+      "DemoView": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "caregiver"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "DemoView"
       },
       "DeviceInfo": {
         "properties": {
@@ -3847,6 +4004,33 @@
         ],
         "title": "EscalationView"
       },
+      "FeedbackRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "FeedbackRequest"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4050,6 +4234,18 @@
               }
             ],
             "title": "Patient Id"
+          },
+          "demo_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo Until"
           }
         },
         "type": "object",
@@ -4059,7 +4255,7 @@
           "name"
         ],
         "title": "Me",
-        "description": "Who is signed in. `patient_id`: the patient's own id, or (a caregiver) the patient they look after."
+        "description": "Who is signed in. `patient_id`: the patient's own id, or (a caregiver) the patient they look after.\n`demo_until`: only for a visitor of the public demo, when their made-up patient is deleted."
       },
       "MedicineStatus": {
         "type": "string",
@@ -4459,6 +4655,18 @@
             },
             "type": "array",
             "title": "Call Ids"
+          },
+          "demo_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo Until"
           }
         },
         "type": "object",

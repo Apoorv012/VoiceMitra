@@ -75,7 +75,7 @@
 .links a:hover { color: var(--ink); }
 .acts { display: flex; gap: 8px; }
 @media (max-width: 900px) { .links { display: none; } }
-/* Narrow phones have room for one button: Log in (the hero right below has "Book a demo"). */
+/* Narrow phones have room for one button: Log in (the hero right below has "Try the demo"). */
 @media (max-width: 400px) { .acts .dark { display: none; } }
 
 main.main { overflow-x: clip; }
@@ -103,10 +103,12 @@ main.main { overflow-x: clip; }
 .sub { margin: 22px auto 0; max-width: 52ch; color: var(--ink-2); font-size: clamp(16px, 1.6vw, 19px); }
 .hindi { margin: 8px 0 0; color: var(--muted); font-family: var(--deva); font-size: 16px; }
 .ctas { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
-.ctas.after { margin-top: 18px; }
+.ctaNote { margin: 16px auto 0; color: var(--muted); font-size: 14px; max-width: 80ch; }
+.demoProblem { margin: 0; flex-basis: 100%; font-size: 14px; color: #9b2a1f; }
+.demoProblem a { text-decoration: underline; }
 
-/* one-field waitlist (hero) */
-.wl { margin: 30px auto 0; max-width: 500px; scroll-margin-top: 120px; }
+/* the "request access" email field (contact panel) */
+.wl { margin: 4px 0 0; max-width: 500px; scroll-margin-top: 120px; }
 .wlRow {
   display: flex; align-items: center; gap: 6px; padding: 5px;
   background: #fff; border: 1px solid #d3d9cc; border-radius: 999px;
@@ -119,8 +121,8 @@ main.main { overflow-x: clip; }
 }
 .wl .wlInput:focus-visible { outline: none; }
 .wl .wlInput::placeholder { color: #8a9486; }
-.wlNote { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
-.wlProblem { margin: 12px 0 0; font-size: 14px; color: #9b2a1f; }
+.wl .wlNote { margin: 10px 0 0 4px; color: var(--muted); font-size: 14px; }
+.wl .wlProblem { margin: 10px 0 0 4px; font-size: 14px; color: #9b2a1f; }
 .wlDone {
   margin: 0; display: inline-flex; align-items: center; gap: 10px; text-align: left;
   background: rgba(255, 255, 255, .85); border: 1px solid #dfe4d8; border-radius: 18px; padding: 14px 20px;
@@ -264,6 +266,23 @@ main.main { overflow-x: clip; }
 .done { display: grid; gap: 10px; justify-items: start; }
 .done h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 26px; }
 .done p { margin: 0; color: var(--ink-2); }
+
+/* a page of text (privacy) */
+.doc { max-width: 780px; padding-block: 32px 72px; color: var(--ink-2); }
+.doc h1 { margin: 0 0 14px; font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 6vw, 54px); line-height: 1.05; letter-spacing: -.015em; color: var(--ink); }
+.doc h2 { margin: 40px 0 10px; font-family: var(--serif); font-weight: 500; font-size: 25px; line-height: 1.2; color: var(--ink); }
+.doc p { margin: 0 0 12px; }
+.doc ul { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; }
+.doc b, .doc strong, .doc dt { color: var(--ink); font-weight: 600; }
+.doc a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.docLead { font-size: 18px; }
+.docMeta { font-size: 14px; color: var(--muted); }
+.docNote { margin: 22px 0; padding: 16px 18px; background: var(--panel); border-radius: 16px; }
+.docHindi { font-family: var(--deva); line-height: 1.75; }
+.docList { margin: 14px 0 0; border-top: 1px solid var(--line); }
+.docList > div { display: grid; grid-template-columns: 180px 1fr; gap: 4px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.docList dd { margin: 0; }
+@media (max-width: 560px) { .docList > div { grid-template-columns: 1fr; } }
 
 /* footer */
 .footer { border-top: 1px solid var(--line); }

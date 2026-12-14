@@ -291,6 +291,8 @@ class Patient(MongoDocument):
     prescription_ids: list[str] = Field(default_factory=list)
     daily_log_ids: list[str] = Field(default_factory=list)
     call_ids: list[str] = Field(default_factory=list)
+    # Set on a made-up patient of the public demo: when the copy is deleted (backend/demo.py). None = a real patient.
+    demo_until: datetime | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -359,14 +361,17 @@ class ContactTopic(str, Enum):
     demo = "demo"        # book a demo
     pilot = "pilot"      # use it at a clinic or hospital
     family = "family"    # set it up for a family member
+    feedback = "feedback"  # sent from inside the app by someone signed in
     other = "other"
 
 
 class ContactMessage(MongoDocument):
-    """A message sent from the contact form on the public homepage. Operators read them in the web app."""
+    """A message from the contact form on the public homepage, or feedback from inside the app. Operators read
+    them in the web app."""
 
     name: str
-    email: str
+    email: str | None = None   # always there for the contact form, optional for feedback
+    sender: str | None = None  # feedback only: who was signed in (Patient, Family, Staff, Demo)
     phone: str | None = None
     organisation: str | None = None
     topic: ContactTopic = ContactTopic.demo
@@ -376,7 +381,7 @@ class ContactMessage(MongoDocument):
 
 
 class WaitlistEntry(MongoDocument):
-    """An email left on the homepage's one-field waitlist. Operators see the list next to the contact inbox."""
+    """An email left with "Request access" on the homepage. Operators see the list next to the contact inbox."""
 
     email: str      # as typed (trimmed)
     email_key: str  # lower-cased: one row per address, unique

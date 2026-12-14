@@ -295,6 +295,8 @@ A phone where someone typed an address under **Me → Advanced** keeps it.
 - **What uses the memory:** `docker stats` on the server.
 - **Update Caddy:** `cd /opt/edge && docker compose pull && docker compose up -d` (all sites drop for a few seconds).
 - **Change a setting:** edit `/opt/voicemitra/.env` on the server, then `docker compose up -d` there.
+- **Limit or stop the public demo:** set the `DEMO_*` values ([development.md](development.md#settings)) the same way.
+  `DEMO_ENABLED=false` stops new demos.
 - **Dependencies:** the image installs `requirements.lock`, not `requirements.txt`. After changing
   `requirements.txt`, regenerate the lock (command at the top of `requirements.lock`).
 

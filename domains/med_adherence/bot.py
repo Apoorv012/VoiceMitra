@@ -112,6 +112,7 @@ async def create_call_session(
     transport will carry it. The call is about one dose slot and every medicine due in it: pass
     `slot_at` (naive UTC) and `dosage_ids` to choose them, or leave them out to use the slot due now."""
     patient, dosages = await _load_patient_and_dosages(patient_id)
+    care_mode = CareMode.caregiver if patient.demo_until else CARE_MODE  # the public demo never rings a doctor
     slot_utc, chosen = await _due_slot(patient, dosages, slot_at, dosage_ids)
     due = [DueMedicine(dosage_id=d.id, name=d.medicine_name, dose=d.dosage) for d in chosen]
     caregiver = None
@@ -137,7 +138,7 @@ async def create_call_session(
         due=due,
         slot_at=slot_utc,
         allergies=patient.allergies,
-        care_mode=CARE_MODE,
+        care_mode=care_mode,
         on_reminder_created=on_reminder_created,
     )
 
@@ -151,12 +152,12 @@ async def create_call_session(
             slot_local=insights.to_local(slot_utc).strftime("%H:%M") if slot_utc else "",
             allergies=patient.allergies,
             now_local=insights.now_local().strftime("%A %H:%M (UTC%z)"),
-            doctor_in_loop=CARE_MODE == CareMode.doctor,
+            doctor_in_loop=care_mode == CareMode.doctor,
             caregiver=caregiver_label,
             next_dose=next_dose,
         ),
         tool_registry=tool_registry,
-        policy=build_policy(CARE_MODE, ask_doses=bool(due)),
+        policy=build_policy(care_mode, ask_doses=bool(due)),
         guardrails=build_guardrails(),
     )
     return CallSession(patient=patient, call=call, context=context, config=config)

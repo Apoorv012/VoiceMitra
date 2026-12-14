@@ -75,6 +75,10 @@ def waitlist_col():
     return get_db()["waitlist"]
 
 
+def demo_usage_col():
+    return get_db()["demo_usage"]
+
+
 def logins_col():
     return get_db()["logins"]
 
@@ -105,6 +109,7 @@ async def ensure_indexes() -> None:
     await web_sessions_col().create_index("subject_id")
     # Mongo deletes a session once `expires_at` (a real BSON date, unlike most dates here) has passed.
     await web_sessions_col().create_index("expires_at", expireAfterSeconds=0)
+    await demo_usage_col().create_index("expires_at", expireAfterSeconds=0)  # the same, for the demo's counts
     await _move_patient_logins()
 
 

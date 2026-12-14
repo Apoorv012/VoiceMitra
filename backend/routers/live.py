@@ -14,7 +14,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import APIRouter, Depends, Header, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
-from backend import escalations
+from backend import demo, escalations
 from backend.access import require_patient, ws_require_patient, ws_require_staff
 from backend.live_calls import (
     PatientNotReady,
@@ -73,6 +73,7 @@ async def patient_chat(ws: WebSocket, patient_id: str) -> None:
     # de-duplicates messages by index.
     queue = subscribe_patient(patient_id)
     try:
+        is_demo = await demo.until(patient_id) is not None
         await ws.send_json(snapshot_patient(patient_id))
 
         async def on_receive(data: dict) -> None:
@@ -83,7 +84,14 @@ async def patient_chat(ws: WebSocket, patient_id: str) -> None:
             text = text.strip()
             if not text:
                 return
-            text = text[:MAX_REPLY_CHARS]
+            text = text[:demo.MAX_REPLY_CHARS if is_demo else MAX_REPLY_CHARS]
+            if is_demo:
+                try:
+                    await demo.take_message(patient_id)
+                except demo.LimitReached:
+                    live.transport.add_message("system", demo.CHAT_OVER)
+                    live.transport.hang_up()
+                    return
             if live.escalation_id is not None:
                 # The agent's part of the conversation is over: replies go to the doctor once merged
                 # (and are dropped while the patient is on hold).
@@ -107,12 +115,15 @@ async def operator_events(ws: WebSocket) -> None:
         unsubscribe_operator(queue)
 
 
-@router.post("/api/patients/{patient_id}/call", status_code=204, dependencies=[Depends(require_patient)])
+@router.post("/api/patients/{patient_id}/call", status_code=204, dependencies=[Depends(require_patient)],
+             responses={429: {"description": "demo only: no messages left"}})
 async def start_patient_call(patient_id: str) -> None:
     try:
         await start_call(patient_id)
     except PatientNotReady as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except demo.LimitReached as e:
+        raise HTTPException(status_code=429, detail=str(e))
 
 
 @router.post("/api/patients/{patient_id}/call/end", status_code=204, dependencies=[Depends(require_patient)])
@@ -121,7 +132,8 @@ async def end_patient_call(patient_id: str) -> None:
 
 
 @router.post("/api/patients/{patient_id}/voice-call", status_code=204,
-             dependencies=[Depends(require_patient)])
+             dependencies=[Depends(require_patient)],
+             responses={429: {"description": "demo only: no voice calls left"}})
 async def start_patient_voice_call(patient_id: str, x_device_token: str | None = Header(default=None)) -> None:
     """Talk now (web or phone app). A phone sends its `X-Device-Token` so it isn't rung for the call
     it just started itself (docs/mobile-api.md)."""
@@ -132,6 +144,8 @@ async def start_patient_voice_call(patient_id: str, x_device_token: str | None =
         await start_voice_call(patient_id, skip_device_id=device.id if device is not None else None)
     except PatientNotReady as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except demo.LimitReached as e:
+        raise HTTPException(status_code=429, detail=str(e))
 
 
 class VoiceCallJoin(BaseModel):

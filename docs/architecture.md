@@ -75,6 +75,8 @@ MongoDB, with every document defined in [`backend/models.py`](../backend/models.
 - **Calls:** `Call` with its full transcript and tool calls, `DailyLog` for symptoms, `Reminder`, `CaregiverNotification`,
   `Escalation`.
 - **Phones:** `Device` and `PairingCode`.
+- **From visitors and users:** `ContactMessage` (the contact form and "Send feedback") and access requests. Staff read both under
+  Messages.
 
 Two choices worth knowing:
 
@@ -85,11 +87,22 @@ Two choices worth knowing:
 
 ## Sign-in and access
 
-Nobody signs up by themselves: staff create the logins. Every API route declares who may call it (staff, that patient or that
+Nobody signs up by themselves: staff create the logins. The demo below is the one way in without one. Every API route declares who may call it (staff, that patient or that
 caregiver) in [`access.py`](../backend/access.py), and a test fails if a route has no rule. Passwords are stored as scrypt
 hashes. The website uses a session cookie; the phone apps use a device token ([mobile-api.md](mobile-api.md)).
 
 Push messages carry only ids, so no health information passes through the push service.
+
+## The public demo
+
+"Try the demo" gives each visitor a private copy of a made-up patient and family contact ([`demo.py`](../backend/demo.py)), so
+nobody sees what another visitor said. The visitor is signed in as that patient through the normal access rules and can
+switch to the family's page and back.
+
+- The copy is deleted after two hours, or at once when the visitor ends the demo.
+- It can't have a login or a paired phone, isn't called at dose time, isn't listed for staff, and never rings a doctor.
+- Voice calls and typed messages are limited per visitor and per day, and voice calls have a time limit, because each one costs
+  money. The limits are [settings](development.md#settings).
 
 ## Live updates
 

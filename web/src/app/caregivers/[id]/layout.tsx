@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { DemoBar } from "@/components/DemoBar";
 import { Icon } from "@/components/Icon";
 import { LangSwitch } from "@/components/LangSwitch";
 import { RequireSignIn } from "@/components/RequireSignIn";
@@ -20,6 +21,7 @@ export default function CaregiverLayout({ children }: { children: ReactNode }) {
         </span>
         <LangSwitch />
       </header>
+      <DemoBar />
       <main className="p-main">{children}</main>
     </div>
     </RequireSignIn>

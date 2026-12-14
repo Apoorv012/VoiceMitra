@@ -39,12 +39,11 @@ export async function signIn(username: string, password: string): Promise<Me> {
 }
 
 /** Sign out and start fresh at the sign-in page (a full load, so no one's data stays in memory). */
-export async function signOut(): Promise<void> {
+export async function signOut(to: "/login" | "/" = "/login"): Promise<void> {
   try {
     await api("/api/auth/session", { method: "DELETE" });
   } finally {
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load on purpose
-    window.location.assign("/login");
+    window.location.assign(to);
   }
 }
 
