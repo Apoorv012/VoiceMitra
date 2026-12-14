@@ -21,10 +21,11 @@ from backend.models import Login, LoginRole
 MIN_PASSWORD = 6
 MIN_USERNAME, MAX_USERNAME = 3, 40
 
-# Failed logins allowed per window before logins are paused. Counted across all callers (behind the
-# tunnel and Vercel every request can carry the same address), and separately per username, so one
-# person's account is paused well before everyone's is.
-MAX_BAD_LOGINS = 20
+# Failed logins allowed per window before logins are paused: a few per username, which is what stops someone
+# guessing a password, and a high ceiling across all callers (through Vercel every request can carry the same
+# address, so callers can't be told apart). The ceiling only limits load; keep it high, because reaching it
+# pauses sign-in for everyone.
+MAX_BAD_LOGINS = 200
 MAX_BAD_PER_USERNAME = 5
 BAD_LOGIN_WINDOW_SECONDS = 600
 

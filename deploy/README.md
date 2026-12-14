@@ -17,7 +17,7 @@ flowchart LR
 ```
 
 - **Backend:** one Docker container. One instance on purpose: live calls and the dose/reminder timers are kept in
-  memory (see `PLAN.md`). Never run a second server against the same database: both would send the reminders.
+  memory. Never run a second server against the same database: both would send the reminders.
 - **Caddy is the server's one front door**, shared by every project on it (`deploy/edge/`). It gets and renews the HTTPS
   certificates itself, and reaches each project by name over a Docker network called `edge`. It is a separate compose
   project, started by hand, so deploying one project never restarts or breaks another.
@@ -25,7 +25,7 @@ flowchart LR
 - **The server is ARM**, so the image is built for ARM (`linux/arm64`) and doesn't run on an x86 server.
 - **CI/CD:** `.github/workflows/backend.yml`. Pull request: tests. Push to `main` (backend files): tests →
   image on `ghcr.io/apoorv012/voicemitra-api` → deploy over SSH → wait for `/health/ready` → roll back to
-  the previous image if it doesn't come up. The deploy job is skipped until `DEPLOY_HOST` is set.
+  the previous image if it doesn't come up. The deploy job is skipped until the variable `DEPLOY_ENABLED` is `true`.
 - **Web:** Vercel builds `web/` itself on every push that changes it (`web/vercel.json`).
 
 Two hostnames (decided):
@@ -37,8 +37,8 @@ Two hostnames (decided):
 
 The phone apps only ever talk to the API host, never to the website.
 
-Commands marked *PC* run in the repo folder, in PowerShell or Git Bash, except step 6, which needs **Git Bash** (it uses
-`<`). Set these once per window. PowerShell:
+Commands marked *PC* run in the repo folder, in PowerShell or Git Bash, except step 6, which is written for **PowerShell**.
+Set these once per window. PowerShell:
 
 ```powershell
 $KEY = "C:\path\to\your-oracle-key"; $SERVER = "ubuntu@<server ip>"
@@ -139,7 +139,7 @@ string from step 1, the other keys from your local `.env`), and send it with the
 scp -i "$KEY" C:/path/to/server.env "${SERVER}:/opt/voicemitra/.env"
 ```
 ```bash
-scp -i "$KEY" "C:/Users/apoor/keys/voicemitra/<firebase key>.json" "${SERVER}:/opt/voicemitra/secrets/firebase.json"
+scp -i "$KEY" "C:/path/to/<firebase key>.json" "${SERVER}:/opt/voicemitra/secrets/firebase.json"
 ```
 ```bash
 ssh -i "$KEY" "$SERVER" "chmod 600 /opt/voicemitra/.env && chmod 644 /opt/voicemitra/secrets/firebase.json"
@@ -152,33 +152,43 @@ Delete the local `server.env` afterwards.
 
 ## 6. GitHub: deploy key, settings, first deploy
 
-GitHub gets its own SSH key, so yours never leaves your PC. *PC, in Git Bash:*
+GitHub gets its own SSH key, so yours never leaves your PC. *PC, in PowerShell:*
 
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/voicemitra-deploy -N "" -C "github-actions deploy"
+```powershell
+$DKEY = "$HOME\.ssh\voicemitra-deploy"; ssh-keygen -t ed25519 -f $DKEY -N "" -C "github-actions deploy"
 ```
-```bash
-ssh -i "$KEY" "$SERVER" "cat >> ~/.ssh/authorized_keys" < ~/.ssh/voicemitra-deploy.pub
-```
-
-Set these as **repository** variables and secrets (Settings → Secrets and variables → Actions), not
-environment ones: the deploy job checks `DEPLOY_HOST` before it starts.
-
-```bash
-gh secret set DEPLOY_SSH_KEY < ~/.ssh/voicemitra-deploy
-```
-```bash
-gh variable set DEPLOY_HOST --body "<server ip>"
-```
-```bash
-gh variable set DEPLOY_USER --body "ubuntu"
-```
-```bash
-ssh-keyscan <server ip> 2>/dev/null | gh variable set DEPLOY_KNOWN_HOSTS
+```powershell
+$pub = Get-Content "$DKEY.pub"; ssh -i $KEY $SERVER "echo '$pub' >> ~/.ssh/authorized_keys"
 ```
 
-The last one pins the server's identity so a deploy can't be redirected to another machine. Run it once,
-right after creating the server.
+This should print `works`:
+
+```powershell
+ssh -i $DKEY -o IdentitiesOnly=yes $SERVER "echo works"
+```
+
+Store these as **secrets**, not variables (Settings → Secrets and variables → Actions): the repo is public, so its
+workflow logs are too, and GitHub hides only secrets in them.
+
+```powershell
+Get-Content -Raw $DKEY | gh secret set DEPLOY_SSH_KEY
+```
+```powershell
+gh secret set DEPLOY_HOST --body "<server ip>"
+```
+```powershell
+$hostKey = ssh -i $KEY $SERVER "cat /etc/ssh/ssh_host_ed25519_key.pub"; gh secret set DEPLOY_KNOWN_HOSTS --body "<server ip> $hostKey"
+```
+
+That one pins the server's identity so a deploy can't be redirected to another machine. Run it once, right after
+creating the server. (It reads the key over your own login because Windows' `ssh-keyscan` returned nothing for this server.) The
+login user is `ubuntu`; for another one, set the secret `DEPLOY_USER`.
+
+Finally, switch deploys on. This one is a variable, because the job has to read it before it starts:
+
+```powershell
+gh variable set DEPLOY_ENABLED --body "true"
+```
 
 Then push a backend change to `main` (or **Actions → Backend → Run workflow**). When it's green, check on the server:
 
@@ -311,7 +321,7 @@ The same image, against your local MongoDB, before pushing (Docker Desktop runni
 docker build -t voicemitra-api:local .
 ```
 ```bash
-docker run --rm --name vm-local --env-file .env -e "MONGODB_URI=mongodb://host.docker.internal:27017/?directConnection=true" -e FIREBASE_CREDENTIALS=/run/secrets/firebase.json -v "C:/Users/apoor/keys/voicemitra/<firebase key>.json:/run/secrets/firebase.json:ro" -p 127.0.0.1:18000:8000 voicemitra-api:local
+docker run --rm --name vm-local --env-file .env -e "MONGODB_URI=mongodb://host.docker.internal:27017/?directConnection=true" -e FIREBASE_CREDENTIALS=/run/secrets/firebase.json -v "C:/path/to/<firebase key>.json:/run/secrets/firebase.json:ro" -p 127.0.0.1:18000:8000 voicemitra-api:local
 ```
 
 `directConnection=true` is needed because the local MongoDB is a replica set that calls itself `127.0.0.1`,

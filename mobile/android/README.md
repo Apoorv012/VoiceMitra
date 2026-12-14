@@ -3,7 +3,7 @@
 The patient's phone app: rings like a normal call (FCM push -> full-screen call screen, even when locked) and
 connects to the VoiceMitra voice agent over LiveKit. A family contact can sign in too (their website login) and gets
 the caregiver home instead: alerts, today's medicines, the week; an ordinary notification for each new alert, never
-ringing. Spec and status: `SPEC.md`. Backend contract: `../API.md`.
+ringing. Backend contract: `../API.md`.
 
 - Kotlin + Jetpack Compose, Gradle (wrapper in this folder), minSdk 26, compile/target SDK 37.
 - Application id `in.voicemitra.patient` (registered with Firebase); the Kotlin code is under
@@ -12,13 +12,13 @@ ringing. Spec and status: `SPEC.md`. Backend contract: `../API.md`.
 
 ## One-time setup (Windows)
 
-What this PC has (installed 2026-11-04, all user-local, outside the repo):
+What the build needs (all user-local, outside the repo):
 
 | What | Where |
 |---|---|
-| Android SDK: `cmdline-tools/latest`, `platform-tools` (adb), `platforms/android-37.0`, `build-tools/36.0.0` (AGP's default, installed by the build itself) | `C:\Users\apoor\Android\Sdk` |
+| Android SDK: `cmdline-tools/latest`, `platform-tools` (adb), `platforms/android-37.0`, `build-tools/36.0.0` (AGP's default, installed by the build itself) | e.g. `%USERPROFILE%\Android\Sdk` |
 | JDK | the existing `C:\Program Files\Java\jdk-25.0.3` (AGP 9.5 + Gradle 9.8 build fine on it) |
-| Gradle 9.8.2 + dependency cache | `C:\Users\apoor\.gradle` (downloaded by `gradlew`) |
+| Gradle 9.8.2 + dependency cache | `%USERPROFILE%\.gradle` (downloaded by `gradlew`) |
 
 To set up another Windows PC:
 
@@ -52,7 +52,7 @@ The APK is `app/build/outputs/apk/debug/app-debug.apk`. `assembleRelease` gives
 - **USB:** on the phone, Settings -> About phone -> tap "Build number" 7 times -> Developer options -> USB
   debugging on. Plug in, accept the prompt on the phone, then:
   ```bash
-  /c/Users/apoor/Android/Sdk/platform-tools/adb.exe install -r app/build/outputs/apk/debug/app-debug.apk
+  ~/Android/Sdk/platform-tools/adb.exe install -r app/build/outputs/apk/debug/app-debug.apk
   ```
 - **Without a cable:** send the APK file to the phone (WhatsApp/Drive/USB copy), open it, allow "Install unknown
   apps" for that app when asked, install.

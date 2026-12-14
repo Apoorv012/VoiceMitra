@@ -1,6 +1,6 @@
 # VoiceMitra
 
-Voice-first medicine-adherence agent. See `CLAUDE.md` for the architecture and `PLAN.md` for status.
+Voice-first medicine-adherence agent.
 
 Two programs, one repo:
 

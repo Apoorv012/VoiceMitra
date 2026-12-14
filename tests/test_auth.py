@@ -191,3 +191,11 @@ async def test_pairing_codes_stay_patient_only(client, mongo):
     code = (await client.post(f"/api/patients/{patient.id}/pairing-code")).json()["code"]
     res = await client.post("/api/devices/pair", json={"code": code, "platform": "android"})
     assert res.json()["role"] == "patient" and res.json()["caregiver_id"] is None
+
+
+async def test_one_persons_wrong_passwords_dont_pause_everyone(client, mongo):
+    """Someone trying passwords on made-up names must not lock the real users out."""
+    for i in range(40):
+        r = await client.post("/api/auth/login", json={**_login(), "username": f"nobody{i % 10}", "password": "wrong-one"})
+        assert r.status_code in (401, 429)
+    assert (await client.post("/api/auth/login", json={**_login(), "username": "someone-else"})).status_code == 401

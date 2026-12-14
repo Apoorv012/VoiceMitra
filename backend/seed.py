@@ -1,4 +1,4 @@
-"""Fixture data for the demo: patient "Apoorv" (matches reference_transcripts/), a doctor,
+"""Fixture data for the demo: patient "Arjun" (matches reference_transcripts/), a doctor,
 a caregiver, and a PCM 500 prescription. Run with: python -m backend.seed
 """
 
@@ -44,7 +44,7 @@ async def seed() -> None:
     )
 
     patient = Patient(
-        name="Apoorv",
+        name="Arjun",
         age=21,
         description="No known chronic conditions",
         phone_number="+919800000002",

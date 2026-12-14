@@ -80,7 +80,7 @@ PATIENTS = [
          p=lambda d: 0.9 if d > 5 else 0.5,
          symptoms={1: (6, "Cough and mild fever for 2 days; feeling weak and not eating well.",
                        [("Cough", "chest", "moderate", "2 days"), ("Fever", None, "moderate", "2 days")])}),
-    dict(name="Apoorv", age=21, phone="+919810000003", address="Delhi", allergies=[],
+    dict(name="Arjun", age=21, phone="+919810000003", address="Delhi", allergies=[],
          about="No known chronic conditions.", caregiver=("Rakesh", "father"),
          meds=[("PCM 500", "1 tablet", ["09:00", "21:00"])], p=lambda d: 0.85, symptoms={}),
     dict(name="Mohan Lal", age=80, phone="+919810000004", address="Karol Bagh, Delhi", allergies=["Sulfa drugs", "Aspirin"],

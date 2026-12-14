@@ -51,8 +51,10 @@ if wait_ready; then
   exit 0
 fi
 
-echo "::error::$TAG did not become ready; last log lines:"
-docker compose logs --tail 60 api || true
+# The job's log is public, so the API's own log stays on the server (it can name patients and hosts).
+LOG="failed-deploy-$(date -u +%Y%m%dT%H%M%SZ).log"
+(umask 077; docker compose logs --no-color --tail 200 api > "$LOG" 2>&1) || true
+echo "::error::$TAG did not become ready. Its log is on the server: /opt/voicemitra/$LOG"
 if [[ -n "$PREVIOUS" ]]; then
   echo "== rolling back to $PREVIOUS"
   IMAGE_TAG="$PREVIOUS" docker compose up -d --remove-orphans

@@ -1,8 +1,8 @@
 # Backend CI/CD (deploy/README.md explains the setup).
 #   pull request -> test
 #   push to main -> test -> build the image (ghcr.io) -> deploy to the server
-# The deploy job is skipped until the repository variable DEPLOY_HOST is set, so this works before a
-# server exists. Run it by hand from the Actions tab ("Run workflow") to redeploy without a commit.
+# The deploy job is skipped unless the repository variable DEPLOY_ENABLED is "true", so this works before a
+# server exists. Everything about the server is a secret: this repo's logs are public. Run it by hand from the Actions tab ("Run workflow") to redeploy without a commit.
 
 name: Backend
 
@@ -88,13 +88,13 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6
         with:
           context: .
           push: true
@@ -109,7 +109,7 @@ jobs:
 
   deploy:
     needs: build
-    if: vars.DEPLOY_HOST != ''
+    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
     environment: production
     permissions:
@@ -120,24 +120,22 @@ jobs:
       - name: SSH key and host key
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
-          HOST: ${{ vars.DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
+          for name in SSH_KEY KNOWN_HOSTS HOST; do
+            [ -n "${!name}" ] || { echo "::error::the deploy secret for $name is not set (see deploy/README.md)"; exit 1; }
+          done
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          if [ -n "$KNOWN_HOSTS" ]; then
-            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
-            echo "::warning::DEPLOY_KNOWN_HOSTS is not set; trusting the server's host key as first seen (see deploy/README.md)"
-            ssh-keyscan -T 10 "$HOST" > ~/.ssh/known_hosts
-          fi
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Copy compose file and deploy script
         env:
-          TARGET: ${{ vars.DEPLOY_USER || 'ubuntu' }}@${{ vars.DEPLOY_HOST }}
+          TARGET: ${{ secrets.DEPLOY_USER || 'ubuntu' }}@${{ secrets.DEPLOY_HOST }}
         run: scp -i ~/.ssh/id_deploy deploy/docker-compose.yml deploy/remote-deploy.sh "$TARGET:/opt/voicemitra/"
       - name: Deploy ${{ github.sha }}
         env:
-          TARGET: ${{ vars.DEPLOY_USER || 'ubuntu' }}@${{ vars.DEPLOY_HOST }}
+          TARGET: ${{ secrets.DEPLOY_USER || 'ubuntu' }}@${{ secrets.DEPLOY_HOST }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # The registry token goes over stdin, so it never shows in the server's process list or shell history.
         run: |

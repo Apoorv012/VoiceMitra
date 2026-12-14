@@ -1,7 +1,7 @@
 # VoiceMitra iPhone app
 
 SwiftUI app built on this Windows PC with **xtool** inside WSL (Ubuntu), signed with a free Apple ID. It rings
-(CallKit) **only while the app is open** -- a free Apple ID gives no push. Spec and status: `SPEC.md`. Contract with
+(CallKit) **only while the app is open** -- a free Apple ID gives no push. Contract with
 the backend: `../API.md`.
 
 | Folder | What |
@@ -18,7 +18,7 @@ the backend: `../API.md`.
   ```bash
   sudo apt-get update && sudo apt-get install -y libncurses6 libncurses-dev libc6-dev libcurl4-openssl-dev libgcc-15-dev libstdc++-15-dev libpython3-dev libxml2-dev libz3-dev pkg-config zip unzip zlib1g-dev gnupg2 libimobiledevice-utils
   ```
-- iOS SDK: `xtool sdk install /mnt/c/Users/apoor/Downloads/Xcode_27.2.xip` (the `.xip` from
+- iOS SDK: `xtool sdk install /mnt/c/Users/<you>/Downloads/Xcode_27.2.xip` (the `.xip` from
   <https://developer.apple.com/download/all/?q=Xcode>; Xcode itself never runs).
 - Apple ID: `xtool auth login` with a **spare** Apple ID (password mode uses private Apple APIs). Check with
   `xtool auth status`; the login lasts a year.
